@@ -1,0 +1,900 @@
+{
+  "components": {
+    "schemas": {
+      "Body_identities_enroll_identity": {
+        "properties": {
+          "files": {
+            "description": "One or more photos of the same person (multi-shot).",
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "format": "binary",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "identityId": {
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "title": "Identityid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityId",
+          "files"
+        ],
+        "title": "Body_identities_enroll_identity",
+        "type": "object"
+      },
+      "Body_recognition_identify": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "One photo (JPEG, PNG or WebP).",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_recognition_identify",
+        "type": "object"
+      },
+      "Body_recognition_verify": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "One photo (JPEG, PNG or WebP).",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_recognition_verify",
+        "type": "object"
+      },
+      "EnrollData": {
+        "properties": {
+          "acceptedShots": {
+            "title": "Acceptedshots",
+            "type": "integer"
+          },
+          "identityId": {
+            "title": "Identityid",
+            "type": "string"
+          },
+          "rejectedShots": {
+            "items": {
+              "$ref": "#/components/schemas/ShotRejectionData"
+            },
+            "title": "Rejectedshots",
+            "type": "array"
+          },
+          "timingsMs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Timingsms",
+            "type": "object"
+          }
+        },
+        "required": [
+          "identityId",
+          "acceptedShots",
+          "rejectedShots",
+          "timingsMs"
+        ],
+        "title": "EnrollData",
+        "type": "object"
+      },
+      "Envelope_EnrollData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EnrollData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[EnrollData]",
+        "type": "object"
+      },
+      "Envelope_HealthData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HealthData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[HealthData]",
+        "type": "object"
+      },
+      "Envelope_IdentityData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IdentityData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[IdentityData]",
+        "type": "object"
+      },
+      "Envelope_IdentityListData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IdentityListData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[IdentityListData]",
+        "type": "object"
+      },
+      "Envelope_RecognitionData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RecognitionData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[RecognitionData]",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthData": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthData",
+        "type": "object"
+      },
+      "IdentityData": {
+        "properties": {
+          "identityId": {
+            "title": "Identityid",
+            "type": "string"
+          },
+          "shots": {
+            "title": "Shots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "identityId",
+          "shots"
+        ],
+        "title": "IdentityData",
+        "type": "object"
+      },
+      "IdentityListData": {
+        "properties": {
+          "identityIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Identityids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "identityIds"
+        ],
+        "title": "IdentityListData",
+        "type": "object"
+      },
+      "LivenessData": {
+        "description": "Kept apart from `similarity` on purpose: log, debug and calibrate each score on its own.",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "score",
+          "reason"
+        ],
+        "title": "LivenessData",
+        "type": "object"
+      },
+      "Meta": {
+        "properties": {
+          "requestId": {
+            "title": "Requestid",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "timestamp"
+        ],
+        "title": "Meta",
+        "type": "object"
+      },
+      "PoseData": {
+        "properties": {
+          "pitch": {
+            "title": "Pitch",
+            "type": "number"
+          },
+          "roll": {
+            "title": "Roll",
+            "type": "number"
+          },
+          "yaw": {
+            "title": "Yaw",
+            "type": "number"
+          }
+        },
+        "required": [
+          "pitch",
+          "yaw",
+          "roll"
+        ],
+        "title": "PoseData",
+        "type": "object"
+      },
+      "QualityData": {
+        "properties": {
+          "blurScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blurscore"
+          },
+          "faceSizePx": {
+            "title": "Facesizepx",
+            "type": "number"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "pose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoseData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "passed",
+          "reasons",
+          "faceSizePx",
+          "blurScore",
+          "pose"
+        ],
+        "title": "QualityData",
+        "type": "object"
+      },
+      "RecognitionData": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "candidateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidateid"
+          },
+          "faceCount": {
+            "title": "Facecount",
+            "type": "integer"
+          },
+          "liveness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LivenessData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualityData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runnerUp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runnerup"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "timingsMs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Timingsms",
+            "type": "object"
+          }
+        },
+        "required": [
+          "outcome",
+          "accepted",
+          "similarity",
+          "candidateId",
+          "runnerUp",
+          "faceCount",
+          "quality",
+          "liveness",
+          "timingsMs"
+        ],
+        "title": "RecognitionData",
+        "type": "object"
+      },
+      "ShotRejectionData": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "outcome",
+          "reasons"
+        ],
+        "title": "ShotRejectionData",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "title": "Face Recognition API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "description": "Cheap, depends on nothing.",
+        "operationId": "health_liveness",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_HealthData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "description": "Models loaded and the store answers.",
+        "operationId": "health_readiness",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_HealthData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/identify": {
+      "post": {
+        "operationId": "recognition_identify",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_recognition_identify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RecognitionData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Identify",
+        "tags": [
+          "recognition"
+        ]
+      }
+    },
+    "/v1/identities": {
+      "get": {
+        "description": "Ids of every enrolled identity, sorted. Embeddings are never returned.",
+        "operationId": "identities_list_identities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IdentityListData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List Identities",
+        "tags": [
+          "identities"
+        ]
+      },
+      "post": {
+        "operationId": "identities_enroll_identity",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_identities_enroll_identity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EnrollData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Enroll Identity",
+        "tags": [
+          "identities"
+        ]
+      }
+    },
+    "/v1/identities/{identity_id}": {
+      "delete": {
+        "operationId": "identities_delete_identity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "title": "Identity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Delete Identity",
+        "tags": [
+          "identities"
+        ]
+      },
+      "get": {
+        "operationId": "identities_get_identity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "title": "Identity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IdentityData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Identity",
+        "tags": [
+          "identities"
+        ]
+      }
+    },
+    "/v1/identities/{identity_id}/verify": {
+      "post": {
+        "operationId": "recognition_verify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "title": "Identity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_recognition_verify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RecognitionData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Verify",
+        "tags": [
+          "recognition"
+        ]
+      }
+    }
+  }
+}

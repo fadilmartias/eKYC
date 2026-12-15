@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Face Recognition</title>
+<style nonce="__NONCE__">
+/* Tema terang tunggal: alat uji lokal, dibaca di meja kerja dan bukan produk untuk pelanggan.
+   Satu aksen (hijau tua) hanya untuk tombol aksi utama. Hijau, merah, dan kuning adalah warna status hasil,
+   selalu disertai teks. Skala huruf: .85 / 1 / 1.25 / 1.75 rem. */
+:root {
+  --paper: #f6f5f1; --card: #ffffff; --ink: #1d2420; --muted: #55605a; --line: #c9cec6;
+  --accent: #0f5c4d; --accent-hover: #0a4337;
+  --ok-bg: #e3f1e6; --ok-ink: #17492a;
+  --bad-bg: #f9e3e1; --bad-ink: #7a1f17;
+  --warn-bg: #fbefd2; --warn-ink: #5c4300;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, main { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 24px; padding-bottom: 8px; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 8px; }
+h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 700; }
+p { margin: 0 0 8px; text-wrap: pretty; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: 48px; align-items: start; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.panel + .panel, form + .panel { margin-top: 16px; }
+.ids { list-style: none; margin: 0; padding: 0; }
+.ids li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.ids .id { font-weight: 600; overflow-wrap: anywhere; }
+.ids p { margin: 0; }
+.result-col { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+label, legend { display: block; font-weight: 600; margin-bottom: 4px; }
+fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+input[type=text], input[type=password] {
+  width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; font: inherit; background: #fff; color: var(--ink);
+}
+input[aria-invalid=true] { border: 2px solid var(--bad-ink); }
+.field-err { color: var(--bad-ink); font-weight: 600; margin: 4px 0 0; }
+.modes { display: grid; gap: 8px; }
+.opt, label.check {
+  display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 0; padding: 10px 12px; font-weight: 400;
+  border: 2px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer;
+}
+.opt:hover, label.check:hover { border-color: var(--muted); }
+.opt:has(input:checked), label.check:has(input:checked) { border-color: var(--ink); background: #ecebe4; }
+.opt strong { display: block; }
+.opt .d { display: block; color: var(--muted); font-size: .85rem; }
+input[type=radio], input[type=checkbox] { width: 18px; height: 18px; margin: 3px 0 0; flex: none; cursor: pointer; accent-color: var(--accent); }
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600;
+  color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 4px; cursor: pointer; text-decoration: none; margin: 0;
+}
+button:hover, .btn:hover { background: #ecebe4; }
+button:active, .btn:active { background: #dfddd3; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: var(--accent-hover); }
+button.danger { background: var(--bad-ink); border-color: var(--bad-ink); color: #fff; }
+button:disabled { cursor: not-allowed; background: #e7e6e0; border-color: var(--line); color: var(--muted); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.file-wrap:focus-within label.btn { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mt { margin-top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.stage { position: relative; background: #111; border-radius: 4px; overflow: hidden; }
+video { display: block; width: 100%; max-height: 360px; transform: scaleX(-1); } /* cermin hanya di layar, foto yang dikirim tidak dicermin */
+.oval { position: absolute; left: 50%; top: 50%; height: 80%; aspect-ratio: 3 / 4; transform: translate(-50%, -50%); border: 3px dashed #fff; border-radius: 50%; pointer-events: none; }
+.shots { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.shots li { border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: #fff; }
+.shots img { display: block; width: 100%; height: 90px; object-fit: cover; border-radius: 2px; }
+.shots .name { font-size: .85rem; margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shots button { width: 100%; font-size: .85rem; }
+.verdict { border-radius: 6px; padding: 12px 16px; margin: 0 0 16px; border: 1px solid transparent; }
+.verdict h3 { font-size: 1.25rem; margin-bottom: 4px; }
+.verdict p:last-child { margin-bottom: 0; }
+.verdict button { margin-top: 12px; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-ink); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-ink); }
+.verdict.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-ink); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+th:last-child, td:last-child { text-align: right; }
+pre { background: #f0efe9; padding: 12px; border-radius: 4px; overflow: auto; font-size: .85rem; max-height: 320px; }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+ul, ol { margin: 0 0 16px; padding-left: 20px; }
+li { margin-bottom: 4px; }
+[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .result-col { position: static; max-height: none; overflow: visible; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Uji Face Recognition</h1>
+  <p class="muted">Coba daftar, cari, dan cocokkan wajah dari kamera atau berkas. Foto dikirim ke API yang sama dengan aplikasi Anda, jadi hasilnya sama dengan produksi.</p>
+</header>
+<main class="grid">
+  <div>
+  <form id="f" novalidate>
+    <section class="panel" aria-labelledby="h-setup">
+      <h2 id="h-setup">1. Pengaturan</h2>
+      <fieldset>
+        <label for="key">API key</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-help key-err">
+        <p id="key-err" class="field-err" role="alert" hidden></p>
+        <p id="key-help" class="muted small">Nilai <code>FACE_API_KEY</code> dari <code>.env</code>. Hanya disimpan di memori halaman ini dan hilang saat halaman dimuat ulang.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Apa yang ingin Anda lakukan?</legend>
+        <div class="modes" id="modes">
+          <label class="opt"><input type="radio" name="mode" value="enroll"><span><strong>Daftarkan wajah</strong><span class="d">Simpan wajah baru dengan sebuah ID. Mulai dari sini jika belum ada data.</span></span></label>
+          <label class="opt"><input type="radio" name="mode" value="identify" checked><span><strong>Cari wajah</strong><span class="d">Siapa orang di foto ini? Dibandingkan dengan semua wajah yang sudah terdaftar.</span></span></label>
+          <label class="opt"><input type="radio" name="mode" value="verify"><span><strong>Cocokkan wajah</strong><span class="d">Apakah foto ini orang dengan ID tertentu? Dibandingkan dengan satu identitas saja.</span></span></label>
+        </div>
+      </fieldset>
+      <fieldset id="idbox" hidden>
+        <label for="identity">ID identitas</label>
+        <input id="identity" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="contoh: alice" aria-describedby="identity-help identity-err">
+        <p id="identity-err" class="field-err" role="alert" hidden></p>
+        <p id="identity-help" class="muted small">Huruf, angka, titik, garis bawah, atau tanda hubung. Maksimal 64 karakter.</p>
+      </fieldset>
+    </section>
+
+    <section class="panel" aria-labelledby="h-photo">
+      <h2 id="h-photo">2. Foto</h2>
+      <p class="muted">Satu wajah per foto, menghadap lurus ke kamera, dengan cahaya dari depan.</p>
+      <div class="row file-wrap">
+        <button type="button" id="cam-open">Buka kamera</button>
+        <label class="btn" for="file">Pilih dari file</label>
+        <input id="file" class="sr" type="file" accept="image/jpeg,image/png,image/webp">
+      </div>
+
+      <div id="cam" class="mt" hidden>
+        <div class="stage">
+          <video id="video" autoplay playsinline muted aria-label="Pratinjau kamera"></video>
+          <div class="oval" aria-hidden="true"></div>
+        </div>
+        <p class="muted small mt">Posisikan wajah di dalam oval, lalu ambil foto.</p>
+        <div class="row">
+          <button type="button" class="primary" id="cam-shot">Ambil foto dan cari</button>
+          <button type="button" id="cam-close">Tutup kamera</button>
+        </div>
+        <div class="mt" id="auto-wrap">
+          <label class="check" for="auto"><input type="checkbox" id="auto"><span>Kirim otomatis tiap 2 detik</span></label>
+        </div>
+      </div>
+      <p id="cam-error" class="verdict bad mt" role="alert" hidden></p>
+
+      <p id="shots-empty" class="muted mt"></p>
+      <ul class="shots" id="shots" aria-label="Foto yang akan dikirim"></ul>
+      <button type="submit" class="primary" id="run">Cari wajah ini</button>
+    </section>
+  </form>
+
+  <section class="panel" aria-labelledby="h-ids">
+    <h2 id="h-ids">Identitas terdaftar</h2>
+    <p class="muted">Semua wajah yang tersimpan. Hapus dari sini jika datanya tidak diperlukan lagi.</p>
+    <div class="row">
+      <button type="button" id="ids-refresh">Muat ulang daftar</button>
+    </div>
+    <p id="ids-status" class="muted mt" role="status"></p>
+    <div id="ids" aria-live="polite"></div>
+  </section>
+  </div>
+
+  <section class="panel result-col" aria-labelledby="h-result" id="result-panel">
+    <h2 id="h-result">3. Hasil</h2>
+    <p id="status" class="muted" role="status"></p>
+    <div id="result" aria-live="polite" aria-busy="false">
+      <div id="empty">
+        <p><strong>Belum ada hasil.</strong></p>
+        <p>Baru pertama kali memakai halaman ini?</p>
+        <ol>
+          <li>Pilih <strong>Daftarkan wajah</strong>, isi ID, tambahkan foto, lalu kirim.</li>
+          <li>Pilih <strong>Cari wajah</strong> dan kirim foto wajah yang sama.</li>
+        </ol>
+        <button type="button" id="start-enroll">Mulai dari pendaftaran</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const ID_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+const MAX_SIDE = 1280;
+const state = { shots: [], stream: null, timer: null, busy: false, seq: 0 };
+
+const MODES = {
+  identify: { run: "Cari wajah ini", cam: "Ambil foto dan cari", busy: "Mendeteksi wajah dan mencari yang paling mirip...",
+    empty: "Belum ada foto. Buka kamera atau pilih berkas, hasilnya langsung muncul di bagian Hasil." },
+  verify: { run: "Cocokkan wajah", cam: "Ambil foto dan cocokkan", busy: "Mendeteksi wajah dan mencocokkan dengan ID...",
+    empty: "Belum ada foto. Buka kamera atau pilih berkas, hasilnya langsung muncul di bagian Hasil." },
+  enroll: { run: "Daftarkan wajah", cam: "Tambah foto ke daftar", busy: "Memeriksa tiap foto dan menyimpan wajah...",
+    empty: "Belum ada foto. Tambahkan beberapa foto dengan sudut sedikit berbeda (lurus, sedikit ke kiri, sedikit ke kanan), lalu kirim." },
+};
+const OUTCOMES = {
+  MATCH: ["ok", "Cocok", "Wajah dikenali dan lolos pemeriksaan keaslian."],
+  NO_MATCH: ["bad", "Tidak cocok", "Wajah terdeteksi dan asli, tapi kemiripannya di bawah batas cocok."],
+  AMBIGUOUS: ["warn", "Belum pasti", "Skor terlalu dekat dengan batas, atau dua identitas hampir sama mirip. Ambil foto lain yang lebih jelas."],
+  NO_FACE: ["bad", "Wajah tidak terdeteksi", "Tidak ada wajah di foto. Pastikan wajah terlihat jelas dan tidak tertutup."],
+  LOW_QUALITY: ["warn", "Kualitas foto kurang", "Wajah terdeteksi, tapi foto belum layak diproses. Perbaiki hal di bawah, lalu coba lagi."],
+  SPOOF: ["bad", "Terdeteksi bukan wajah asli", "Pemeriksaan keaslian menilai foto ini berasal dari layar atau cetakan."],
+  LIVENESS_INCONCLUSIVE: ["warn", "Keaslian belum meyakinkan", "Coba lagi dengan cahaya lebih baik dan wajah menghadap kamera."],
+};
+const LIVE = { REAL: "Asli", SPOOF: "Bukan wajah asli", INCONCLUSIVE: "Belum pasti" };
+const REASONS = {
+  FACE_TOO_SMALL: "Wajah terlalu kecil. Dekatkan kamera.",
+  TOO_BLURRY: "Foto buram. Tahan kamera stabil atau tambah cahaya.",
+  POSE_TOO_EXTREME: "Wajah terlalu miring atau menoleh. Hadap lurus ke kamera.",
+  LOW_DETECTION_SCORE: "Deteksi wajah tidak yakin. Perbaiki cahaya dan sudut.",
+};
+const ERRORS = {
+  USER_NOT_LOGGED_IN: "API key kosong atau salah.",
+  IDENTITY_NOT_FOUND: "ID itu belum terdaftar. Daftarkan dulu, atau cek ejaan ID.",
+  IDENTITY_ALREADY_EXISTS: "ID itu sudah terdaftar. Pakai ID lain, atau hapus yang lama.",
+  ENROLLMENT_REJECTED: "Tidak ada foto yang lolos pemeriksaan kualitas dan keaslian. Coba foto lain.",
+  INVALID_IMAGE: "Berkas bukan gambar JPEG, PNG, atau WebP yang valid.",
+  PAYLOAD_TOO_LARGE: "Ukuran foto terlalu besar (batas bawaan 2 MB per foto).",
+  VALIDATION_ERROR: "Input tidak valid.",
+  INVALID_REQUEST: "Permintaan tidak valid (misalnya terlalu banyak foto).",
+  NOT_READY: "Server belum siap. Model mungkin masih dimuat, coba lagi sebentar.",
+};
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") el.className = v; else el.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) el.append(kid);
+  return el;
+}
+const mode = () => document.querySelector("input[name=mode]:checked").value;
+const fmt = (n, d = 3) => (n == null ? "-" : Number(n).toFixed(d));
+function actionBtn(label, onClick, cls) {
+  const b = h("button", { type: "button", class: cls || "" }, label);
+  b.addEventListener("click", onClick);
+  return b;
+}
+function showResult(...nodes) { $("result").replaceChildren(...nodes); }
+function fieldError(name, msg) {
+  const e = $(name + "-err");
+  e.textContent = msg;
+  e.hidden = !msg;
+  if (msg) $(name).setAttribute("aria-invalid", "true"); else $(name).removeAttribute("aria-invalid");
+}
+$("key").addEventListener("input", () => fieldError("key", ""));
+$("identity").addEventListener("input", () => fieldError("identity", ""));
+
+function setBusy(on) {
+  state.busy = on;
+  $("result").setAttribute("aria-busy", String(on));
+  $("run").disabled = on;
+  $("run").textContent = on ? "Memproses..." : MODES[mode()].run;
+  $("status").textContent = on ? MODES[mode()].busy : "";
+}
+
+/* ---------- mode ---------- */
+function setMode(m) {
+  document.querySelector("input[name=mode][value=" + m + "]").checked = true;
+  syncMode();
+}
+function syncMode() {
+  const m = mode();
+  $("idbox").hidden = m === "identify";
+  $("run").textContent = MODES[m].run;
+  $("cam-shot").textContent = MODES[m].cam;
+  $("auto-wrap").hidden = m === "enroll";
+  $("file").multiple = m === "enroll";
+  if (m === "enroll") { $("auto").checked = false; stopAuto(); }
+  else while (state.shots.length > 1) removeShot(state.shots[0].id);
+  renderShots();
+}
+document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", syncMode));
+function goEnroll() { setMode("enroll"); $("identity").focus(); }
+function goIdentify() {
+  setMode("identify");
+  clearShots();
+  ($("cam-open").hidden ? $("cam-shot") : $("cam-open")).focus();
+}
+$("start-enroll").addEventListener("click", goEnroll);
+
+/* ---------- foto ---------- */
+function addShot(blob, name) {
+  state.shots.push({ id: ++state.seq, blob, name, url: URL.createObjectURL(blob) });
+  renderShots();
+}
+function removeShot(id) {
+  const i = state.shots.findIndex((s) => s.id === id);
+  if (i >= 0) { URL.revokeObjectURL(state.shots[i].url); state.shots.splice(i, 1); renderShots(); }
+}
+function clearShots() { while (state.shots.length) removeShot(state.shots[0].id); }
+function renderShots() {
+  $("shots-empty").textContent = MODES[mode()].empty;
+  $("shots-empty").hidden = state.shots.length > 0;
+  $("shots").replaceChildren(...state.shots.map((s) => {
+    const rm = h("button", { type: "button", "aria-label": "Hapus foto " + s.name }, "Hapus");
+    rm.addEventListener("click", () => removeShot(s.id));
+    return h("li", {}, h("img", { src: s.url, alt: "Pratinjau " + s.name, width: "120", height: "90" }), h("div", { class: "name", title: s.name }, s.name), rm);
+  }));
+}
+/* Mode cari dan cocokkan memakai satu foto dan langsung memeriksanya. Mode daftar mengumpulkan beberapa foto. */
+function take(blob, name) {
+  if (mode() === "enroll") { addShot(blob, name); return; }
+  clearShots();
+  addShot(blob, name);
+  run([blob]);
+}
+$("file").addEventListener("change", (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (mode() === "enroll") files.forEach((f) => addShot(f, f.name));
+  else if (files.length) take(files[files.length - 1], files[files.length - 1].name);
+});
+
+/* ---------- kamera ---------- */
+function camError(msg) { $("cam-error").textContent = msg; $("cam-error").hidden = !msg; }
+async function openCamera() {
+  camError("");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camError("Browser ini tidak bisa membuka kamera di alamat ini. Buka halaman lewat http://localhost atau HTTPS, atau pilih dari file.");
+    return;
+  }
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 } }, audio: false });
+  } catch (err) {
+    const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+    camError(denied ? "Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, atau pilih dari file."
+                    : "Kamera tidak ditemukan atau sedang dipakai aplikasi lain. Pilih dari file sebagai gantinya.");
+    return;
+  }
+  $("video").srcObject = state.stream;
+  $("cam").hidden = false;
+  $("cam-open").hidden = true;
+  $("cam-shot").focus();
+}
+function closeCamera() {
+  stopAuto();
+  if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+  state.stream = null;
+  $("video").srcObject = null;
+  $("cam").hidden = true;
+  $("cam-open").hidden = false;
+  $("auto").checked = false;
+}
+function grabFrame() {
+  const v = $("video");
+  if (!v.videoWidth) return Promise.resolve(null);
+  const scale = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(v.videoWidth * scale);
+  c.height = Math.round(v.videoHeight * scale);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
+}
+$("cam-open").addEventListener("click", openCamera);
+$("cam-close").addEventListener("click", closeCamera);
+$("cam-shot").addEventListener("click", async () => {
+  const blob = await grabFrame();
+  if (blob) take(blob, "kamera-" + (state.seq + 1) + ".jpg"); else camError("Kamera belum siap. Tunggu sebentar lalu coba lagi.");
+});
+window.addEventListener("pagehide", closeCamera);
+
+/* ---------- panggilan API ---------- */
+async function call(path, init) {
+  const res = await fetch(path, { ...init, headers: { "X-API-Key": $("key").value.trim(), "Accept-Language": "id" } });
+  let body = null;
+  try { body = await res.json(); } catch { /* tubuh kosong, mis. 204 */ }
+  return { status: res.status, body };
+}
+function precheck() {
+  fieldError("key", $("key").value.trim() ? "" : "Isi API key dulu.");
+  let idMsg = "";
+  if (mode() !== "identify") {
+    const v = $("identity").value;
+    if (!v) idMsg = "Isi ID identitas, misalnya alice.";
+    else if (!ID_RE.test(v)) idMsg = "ID hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung (maksimal 64).";
+  }
+  fieldError("identity", idMsg);
+  if (!$("key-err").hidden) { $("key").focus(); return false; }
+  if (!$("identity-err").hidden) { $("identity").focus(); return false; }
+  return true;
+}
+function submit(blobs) {
+  const m = mode();
+  const fd = new FormData();
+  let path;
+  if (m === "enroll") {
+    path = "/v1/identities";
+    fd.append("identityId", $("identity").value);
+    blobs.forEach((b, i) => fd.append("files", b, "shot" + i + ".jpg"));
+  } else {
+    path = m === "verify" ? "/v1/identities/" + encodeURIComponent($("identity").value) + "/verify" : "/v1/identify";
+    fd.append("file", blobs[blobs.length - 1], "probe.jpg");
+  }
+  return call(path, { method: "POST", body: fd });
+}
+/* Mengembalikan false bila input belum lengkap (dipakai kirim otomatis untuk berhenti). */
+async function run(blobs, opts = {}) {
+  if (!precheck()) return false;
+  if (!blobs.length) { showError("Belum ada foto. Buka kamera atau pilih dari file dulu."); return false; }
+  setBusy(true);
+  try {
+    const { status, body } = await submit(blobs);
+    if (body && body.error) showApiError(status, body); else renderOk(body.data);
+  } catch {
+    showError("Tidak bisa menghubungi server. Pastikan aplikasi masih berjalan.");
+  } finally { setBusy(false); }
+  if (!opts.auto) $("result-panel").scrollIntoView({ block: "nearest" });
+  return true;
+}
+$("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const blobs = state.shots.map((s) => s.blob);
+  run(mode() === "enroll" ? blobs : blobs.slice(-1));
+});
+
+/* ---------- kirim otomatis ---------- */
+function stopAuto() { clearTimeout(state.timer); state.timer = null; }
+async function autoTick() {
+  if (!$("auto").checked || !state.stream) return;
+  if (!state.busy) {
+    const blob = await grabFrame();
+    if (blob && !(await run([blob], { auto: true }))) { $("auto").checked = false; return; }
+  }
+  if ($("auto").checked && state.stream) state.timer = setTimeout(autoTick, 2000);
+}
+$("auto").addEventListener("change", () => {
+  stopAuto();
+  if ($("auto").checked) autoTick();
+});
+
+/* ---------- tampilan hasil ---------- */
+function showError(text, ...extra) {
+  showResult(h("div", { class: "verdict bad", role: "alert" }, h("h3", {}, "Tidak bisa diproses"), h("p", {}, text)), ...extra);
+}
+function showApiError(status, body) {
+  const e = body.error;
+  const extra = [h("p", { class: "muted small" }, "Kode teknis: " + e.type + " (" + e.code + ", HTTP " + status + ")")];
+  if (e.details) extra.push(h("ul", {}, ...Object.entries(e.details).map(([f, msgs]) => h("li", {}, f + ": " + msgs.join(" ")))));
+  if (e.type === "IDENTITY_NOT_FOUND") extra.push(actionBtn("Daftarkan ID ini", goEnroll));
+  if (e.type === "USER_NOT_LOGGED_IN") { fieldError("key", "API key salah. Cek nilai FACE_API_KEY di .env."); $("key").focus(); }
+  showError(ERRORS[e.type] || "Server menolak permintaan.", ...extra);
+}
+function timingsTable(t) {
+  const rows = Object.entries(t || {}).map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, v.toFixed(1) + " ms")));
+  if (!rows.length) return null;
+  return h("div", {}, h("h3", {}, "Waktu per tahap"), h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Tahap"), h("th", {}, "Waktu"))), h("tbody", {}, ...rows)));
+}
+const dlOf = (rows) => h("dl", {}, ...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+function techDetails(d) {
+  const rows = [["Jumlah wajah di foto", String(d.faceCount)]];
+  if (d.quality) {
+    rows.push(["Ukuran wajah", fmt(d.quality.faceSizePx, 0) + " px"]);
+    rows.push(["Ketajaman (makin tinggi makin tajam)", fmt(d.quality.blurScore, 1)]);
+    if (d.quality.pose) {
+      const p = d.quality.pose;
+      rows.push(["Pose (pitch / yaw / roll)", [p.pitch, p.yaw, p.roll].map((x) => fmt(x, 1)).join(" / ") + " derajat"]);
+    }
+  }
+  return h("details", {}, h("summary", {}, "Detail teknis"), dlOf(rows), timingsTable(d.timingsMs), h("pre", {}, JSON.stringify(d, null, 2)));
+}
+
+function renderOk(d) {
+  return d.identityId !== undefined ? renderEnroll(d) : renderRecognition(d);
+}
+function renderRecognition(d) {
+  const [tone, title, hintBase] = OUTCOMES[d.outcome] || ["warn", d.outcome, ""];
+  const noGallery = d.outcome === "NO_MATCH" && d.similarity == null;
+  const verdict = h("div", { class: "verdict " + tone },
+    h("h3", {}, d.outcome === "MATCH" && d.candidateId ? "Cocok: " + d.candidateId : title),
+    h("p", {}, noGallery ? "Wajah terdeteksi dan asli, tapi belum ada identitas terdaftar untuk dibandingkan." : hintBase));
+  if (noGallery) verdict.append(actionBtn("Daftarkan wajah ini", goEnroll));
+  const parts = [verdict];
+  if (d.quality && d.quality.reasons.length) {
+    parts.push(h("h3", {}, "Yang perlu diperbaiki"), h("ul", {}, ...d.quality.reasons.map((r) => h("li", {}, REASONS[r] || r))));
+  }
+  const facts = [];
+  if (d.similarity != null) facts.push(["Kemiripan wajah", fmt(d.similarity)]);
+  if (d.runnerUp != null) facts.push(["Kandidat kedua", fmt(d.runnerUp)]);
+  if (d.liveness) {
+    facts.push(["Keaslian wajah", (LIVE[d.liveness.status] || d.liveness.status) + (d.liveness.score != null ? " (skor " + fmt(d.liveness.score) + ")" : "") + (d.liveness.reason ? ", " + d.liveness.reason : "")]);
+  }
+  if (facts.length) parts.push(dlOf(facts));
+  if (d.similarity != null) {
+    parts.push(h("p", { class: "muted small" }, "Kemiripan memakai skala 0 sampai 1, makin tinggi makin mirip. Batas cocok diatur lewat FACE_MATCH_THRESHOLD di .env."));
+  }
+  parts.push(techDetails(d));
+  showResult(...parts);
+}
+/* ---------- daftar identitas ---------- */
+const idState = { ids: null };
+function renderIds() {
+  const box = $("ids");
+  if (idState.ids === null) {
+    box.replaceChildren(h("p", { class: "muted" }, $("key").value.trim() ? "Daftar belum dimuat. Klik Muat ulang daftar." : "Isi API key di atas, lalu klik Muat ulang daftar."));
+  } else if (!idState.ids.length) {
+    box.replaceChildren(h("p", { class: "muted" }, "Belum ada identitas terdaftar."), actionBtn("Daftarkan wajah pertama", goEnroll));
+  } else {
+    box.replaceChildren(h("ul", { class: "ids", "aria-label": "Identitas terdaftar" }, ...idState.ids.map(idRow)));
+  }
+}
+function idRow(id) {
+  const li = h("li", {}, h("span", { class: "id" }, id));
+  const ask = h("button", { type: "button", "aria-label": "Hapus identitas " + id }, "Hapus");
+  ask.addEventListener("click", () => {
+    const no = actionBtn("Batal", () => { li.replaceChildren(h("span", { class: "id" }, id), ask); ask.focus(); });
+    const yes = actionBtn("Ya, hapus", async () => {
+      yes.disabled = true;
+      const { status, body } = await call("/v1/identities/" + encodeURIComponent(id), { method: "DELETE" });
+      if (status === 204 || (body && body.error && body.error.type === "IDENTITY_NOT_FOUND")) {
+        $("ids-status").textContent = id + " dihapus.";
+        await loadIdentities(true);
+        $("ids-refresh").focus();
+      } else {
+        $("ids-status").textContent = (body && body.error && ERRORS[body.error.type]) || "Gagal menghapus " + id + ". Coba lagi.";
+        yes.disabled = false;
+      }
+    }, "danger");
+    yes.setAttribute("aria-label", "Ya, hapus " + id);
+    li.replaceChildren(h("p", {}, "Hapus " + id + " dan data wajahnya? Tidak bisa dibatalkan."), yes, no);
+    no.focus();
+  });
+  li.append(ask);
+  return li;
+}
+async function loadIdentities(keepStatus) {
+  if (!$("key").value.trim()) { idState.ids = null; renderIds(); return; }
+  if (!keepStatus) $("ids-status").textContent = "Memuat daftar...";
+  try {
+    const { body } = await call("/v1/identities", {});
+    if (body && body.error) {
+      idState.ids = null;
+      if (body.error.type === "USER_NOT_LOGGED_IN") fieldError("key", "API key salah. Cek nilai FACE_API_KEY di .env.");
+      $("ids-status").textContent = ERRORS[body.error.type] || "Daftar tidak bisa dimuat.";
+    } else {
+      idState.ids = body.data.identityIds;
+      if (!keepStatus) $("ids-status").textContent = "";
+    }
+  } catch {
+    idState.ids = null;
+    $("ids-status").textContent = "Tidak bisa menghubungi server. Pastikan aplikasi masih berjalan.";
+  }
+  renderIds();
+}
+$("ids-refresh").addEventListener("click", () => loadIdentities());
+$("key").addEventListener("change", () => { if ($("key").value.trim()) loadIdentities(); });
+
+function deleteControl(id) {
+  const wrap = h("div", { class: "row mt" });
+  const ask = actionBtn("Hapus identitas " + id, () => {
+    const no = actionBtn("Batal", () => { wrap.replaceChildren(ask); ask.focus(); });
+    const yes = actionBtn("Ya, hapus " + id, async () => {
+      const { status, body } = await call("/v1/identities/" + encodeURIComponent(id), { method: "DELETE" });
+      if (status === 204) { showResult(h("div", { class: "verdict warn" }, h("h3", {}, "Identitas dihapus"), h("p", {}, id + " tidak ada lagi di database."))); loadIdentities(); }
+      else if (body && body.error) showApiError(status, body);
+    }, "danger");
+    wrap.replaceChildren(h("p", {}, "Hapus " + id + " beserta data wajahnya? Tindakan ini tidak bisa dibatalkan."), yes, no);
+    no.focus();
+  });
+  wrap.append(ask);
+  return wrap;
+}
+function renderEnroll(d) {
+  const rejected = d.rejectedShots;
+  const parts = [h("div", { class: "verdict ok" }, h("h3", {}, "Wajah terdaftar: " + d.identityId),
+    h("p", {}, d.acceptedShots + " foto dipakai" + (rejected.length ? ", " + rejected.length + " ditolak." : ".")),
+    actionBtn("Coba cari wajah ini", goIdentify))];
+  if (rejected.length) {
+    parts.push(h("h3", {}, "Foto yang ditolak"), h("ul", {}, ...rejected.map((s) => {
+      const why = s.reasons.length ? ": " + s.reasons.map((r) => REASONS[r] || r).join(" ") : "";
+      return h("li", {}, "Foto ke-" + (s.index + 1) + ", " + (OUTCOMES[s.outcome] ? OUTCOMES[s.outcome][1].toLowerCase() : s.outcome) + why);
+    })));
+  }
+  parts.push(deleteControl(d.identityId));
+  const t = timingsTable(d.timingsMs);
+  parts.push(h("details", {}, h("summary", {}, "Detail teknis"), t, h("pre", {}, JSON.stringify(d, null, 2))));
+  showResult(...parts);
+  loadIdentities();
+}
+
+syncMode();
+renderIds();
+</script>
+</body>
+</html>

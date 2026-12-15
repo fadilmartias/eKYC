@@ -1,0 +1,22 @@
+# Local dev: `cp .env.example .env`, set FACE_API_KEY, then `docker compose up --build`.
+# First start downloads the buffalo_l and liveness models into the `models` volume.
+services:
+  server:
+    build:
+      context: .
+      target: dev
+    env_file: .env
+    environment:
+      FACE_ALLOWED_HOSTS: '["localhost","127.0.0.1"]'
+      WATCHFILES_FORCE_POLLING: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./src:/app/src # only src, so the host .venv never shadows the container's
+      - models:/models
+      - data:/data
+    stop_grace_period: 20s
+
+volumes:
+  models:
+  data:
