@@ -13,7 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.delivery.http.deps import InferenceRunner, Services, get_current_principal
 from app.delivery.http.error_handlers import register_error_handlers
 from app.delivery.http.middleware import BodyLimitMiddleware, RequestContextMiddleware
-from app.delivery.http.routers import identities, recognition
+from app.delivery.http.routers import documents, identities, recognition
 from app.delivery.http.routers.demo import demo_router
 from app.delivery.http.routers.health import public_router
 from app.infrastructure.config import Settings
@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     protected = APIRouter(prefix="/v1", dependencies=[Depends(get_current_principal)])  # deny by default
     protected.include_router(identities.router)
     protected.include_router(recognition.router)
+    protected.include_router(documents.router)
     app.include_router(protected)
     app.include_router(public_router)  # explicit public routes
     if not production:

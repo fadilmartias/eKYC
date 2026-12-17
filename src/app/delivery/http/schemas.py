@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import TypeVar
+from datetime import date, datetime
+from typing import Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -92,3 +92,28 @@ class IdentityData(ApiModel):
 
 class IdentityListData(ApiModel):
     identity_ids: list[str]
+
+
+class CardData(ApiModel):
+    """Fields read from a KTP or SIM. `warnings` lists failed cross-checks (e.g. `nik_birth_date_mismatch`)."""
+
+    kind: Literal["KTP", "SIM"]
+    license_class: str | None
+    nik: str | None
+    name: str | None
+    place_of_birth: str | None
+    birth_date: date | None
+    sex: Literal["M", "F"] | None
+    blood_type: str | None
+    address: str | None
+    rt_rw: str | None
+    village: str | None
+    district: str | None
+    religion: str | None
+    marital_status: str | None
+    occupation: str | None
+    nationality: str | None
+    issuer: str | None
+    valid_until: date | None
+    lifetime: bool
+    warnings: list[str]

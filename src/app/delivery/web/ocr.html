@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Baca KTP dan SIM</title>
+<style nonce="__NONCE__">
+/* Gaya sama dengan /demo: tema terang tunggal, satu aksen hijau untuk tombol utama, status selalu disertai teks. */
+:root {
+  --paper: #f6f5f1; --card: #ffffff; --ink: #1d2420; --muted: #55605a; --line: #c9cec6;
+  --accent: #0f5c4d; --accent-hover: #0a4337;
+  --ok-bg: #e3f1e6; --ok-ink: #17492a;
+  --bad-bg: #f9e3e1; --bad-ink: #7a1f17;
+  --warn-bg: #fbefd2; --warn-ink: #5c4300;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, main { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 24px; padding-bottom: 8px; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 8px; }
+p { margin: 0 0 8px; text-wrap: pretty; }
+a { color: var(--accent); font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: 48px; align-items: start; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.result-col { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600;
+  color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 4px; cursor: pointer; text-decoration: none; margin: 0;
+}
+button:hover, .btn:hover { background: #ecebe4; }
+button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover, .btn.primary:hover { background: var(--accent-hover); }
+button:disabled { cursor: not-allowed; background: #e7e6e0; border-color: var(--line); color: var(--muted); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.file-wrap:focus-within label.btn { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mt { margin-top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.stage { background: #111; border-radius: 4px; overflow: hidden; }
+video { display: block; width: 100%; max-height: 360px; }
+.frame { border: 1px solid var(--line); border-radius: 4px; background: #f0efe9; }
+.frame img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
+.verdict { border-radius: 6px; padding: 12px 16px; margin: 0 0 16px; border: 1px solid transparent; }
+.verdict h3 { font-size: 1.25rem; margin: 0 0 4px; }
+.verdict p:last-child { margin-bottom: 0; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-ink); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-ink); }
+.verdict.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-ink); }
+.verdict ul { margin: 8px 0 0; padding-left: 20px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+pre { background: #f0efe9; padding: 12px; border-radius: 4px; overflow: auto; font-size: .85rem; max-height: 320px; }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .result-col { position: static; max-height: none; overflow: visible; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Uji Baca KTP dan SIM</h1>
+  <p class="muted">Foto KTP atau SIM (A, C, dan golongan lain) dibaca otomatis menjadi data. Tidak perlu API key. Foto hanya dikirim ke server ini dan tidak disimpan. <a href="/demo">Uji wajah</a></p>
+</header>
+<main class="grid">
+  <section class="panel" aria-labelledby="h-photo">
+    <h2 id="h-photo">1. Foto kartu</h2>
+    <p class="muted">Letakkan kartu di permukaan rata, penuhi frame, hindari silau dan bayangan. Hasil langsung muncul setelah foto dipilih.</p>
+    <div class="row file-wrap">
+      <label class="btn primary" for="file">Pilih dari file</label>
+      <input id="file" class="sr" type="file" accept="image/jpeg,image/png,image/webp">
+      <button type="button" id="cam-open">Buka kamera</button>
+    </div>
+
+    <div id="cam" class="mt" hidden>
+      <div class="stage"><video id="video" autoplay playsinline muted aria-label="Pratinjau kamera"></video></div>
+      <p class="muted small mt">Posisikan kartu penuh di dalam gambar, lalu ambil foto.</p>
+      <div class="row">
+        <button type="button" class="primary" id="cam-shot">Ambil foto dan baca</button>
+        <button type="button" id="cam-close">Tutup kamera</button>
+      </div>
+    </div>
+    <p id="cam-error" class="verdict bad mt" role="alert" hidden></p>
+
+    <div id="preview" class="frame mt" hidden></div>
+  </section>
+
+  <section class="panel result-col" aria-labelledby="h-result">
+    <h2 id="h-result">2. Hasil</h2>
+    <p id="status" class="muted" role="status"></p>
+    <div id="result" aria-live="polite" aria-busy="false">
+      <p><strong>Belum ada hasil.</strong></p>
+      <p>Pilih foto KTP atau SIM di sebelah kiri.</p>
+    </div>
+  </section>
+</main>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const MAX_SIDE = 1600; // foto ponsel besar diperkecil di browser: lolos batas unggahan, OCR tetap tajam
+const state = { stream: null, seq: 0, previewUrl: null };
+
+const WARNINGS = {
+  nik_birth_date_mismatch: "Tanggal lahir yang tercetak berbeda dengan tanggal lahir di dalam NIK. Periksa hasil bacaan.",
+  nik_sex_mismatch: "Jenis kelamin yang tercetak berbeda dengan yang tertanam di NIK. Periksa hasil bacaan.",
+  nik_not_found: "NIK tidak terbaca atau bentuknya tidak valid.",
+  name_not_found: "Nama tidak terbaca.",
+};
+const ERRORS = {
+  UNRECOGNIZED_DOCUMENT: "Gambar ini tidak terbaca sebagai KTP atau SIM. Foto ulang dengan kartu penuh di frame dan tanpa silau.",
+  INVALID_IMAGE: "Berkas bukan gambar yang didukung. Pakai JPEG, PNG, atau WebP.",
+  PAYLOAD_TOO_LARGE: "Foto terlalu besar.",
+  NOT_READY: "Server belum siap. Coba lagi sebentar.",
+};
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) el.setAttribute(k, v === true ? "" : v);
+  el.append(...kids);
+  return el;
+}
+const dmy = (iso) => (iso ? iso.split("-").reverse().join("-") : null);
+
+function setBusy(on) {
+  $("result").setAttribute("aria-busy", String(on));
+  $("status").textContent = on ? "Membaca kartu..." : "";
+}
+
+function showPreview(blob) {
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl = URL.createObjectURL(blob);
+  $("preview").replaceChildren(h("img", { src: state.previewUrl, alt: "Foto kartu yang dikirim" }));
+  $("preview").hidden = false;
+}
+
+function showMessage(kind, title, text) {
+  $("result").replaceChildren(h("div", { class: "verdict " + kind, role: kind === "bad" ? "alert" : null }, h("h3", {}, title), h("p", {}, text)));
+}
+
+function row(dl, label, value) {
+  dl.append(h("dt", {}, label), h("dd", {}, value));
+}
+
+function renderCard(d) {
+  const title = d.kind === "SIM" ? "SIM" + (d.licenseClass ? " " + d.licenseClass : "") : "KTP";
+  const verdict = h("div", { class: "verdict " + (d.warnings.length ? "warn" : "ok") },
+    h("h3", {}, d.warnings.length ? title + " terbaca, perlu dicek" : title + " terbaca"),
+    h("p", {}, d.warnings.length ? "Ada bagian yang tidak cocok atau tidak terbaca." : "NIK cocok dengan tanggal lahir dan jenis kelamin di kartu."));
+  if (d.warnings.length) verdict.append(h("ul", {}, ...d.warnings.map((w) => h("li", {}, WARNINGS[w] ?? w))));
+
+  const unread = () => h("span", { class: "muted" }, "tidak terbaca");
+  const dl = h("dl");
+  row(dl, "NIK", d.nik ?? unread());
+  row(dl, "Nama", d.name ?? unread());
+  row(dl, "Tempat, tgl lahir", [d.placeOfBirth, dmy(d.birthDate)].filter(Boolean).join(", ") || unread());
+  const sex = { M: "Laki-laki", F: "Perempuan" }[d.sex];
+  const optional = [
+    ["Jenis kelamin", sex], ["Gol. darah", d.bloodType], ["Alamat", d.address], ["RT/RW", d.rtRw],
+    ["Kel/Desa", d.village], ["Kecamatan", d.district], ["Agama", d.religion], ["Status perkawinan", d.maritalStatus],
+    ["Pekerjaan", d.occupation], ["Kewarganegaraan", d.nationality], ["Diterbitkan oleh", d.issuer],
+    ["Berlaku hingga", d.lifetime ? "Seumur hidup" : dmy(d.validUntil)],
+  ];
+  for (const [label, value] of optional) if (value) row(dl, label, value);
+
+  const raw = h("details", {}, h("summary", {}, "Data mentah (JSON)"), h("pre", {}, JSON.stringify(d, null, 2)));
+  $("result").replaceChildren(verdict, dl, raw);
+}
+
+// Mengecilkan foto: mengikuti orientasi EXIF, sisi terpanjang maksimal MAX_SIDE, JPEG.
+async function shrink(blob) {
+  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("canvas"))), "image/jpeg", 0.9));
+}
+
+async function readCard(blob) {
+  const seq = ++state.seq; // hasil dari foto yang sudah digantikan dibuang
+  setBusy(true);
+  showPreview(blob);
+  try {
+    let jpeg;
+    try { jpeg = await shrink(blob); } catch { if (seq === state.seq) showMessage("bad", "Gambar tidak bisa dibuka", ERRORS.INVALID_IMAGE); return; }
+    const body = new FormData();
+    body.append("file", jpeg, "card.jpg");
+    const res = await fetch("/demo/api/documents/read", { method: "POST", body, headers: { "Accept-Language": "id" } });
+    const json = await res.json().catch(() => null);
+    if (seq !== state.seq) return;
+    if (res.ok && json) renderCard(json.data);
+    else showMessage("bad", "Kartu tidak terbaca", ERRORS[json?.error?.type] ?? "Terjadi kesalahan di server (" + res.status + ").");
+  } catch {
+    if (seq === state.seq) showMessage("bad", "Server tidak terjangkau", "Pastikan server masih berjalan, lalu coba lagi.");
+  } finally {
+    if (seq === state.seq) setBusy(false);
+  }
+}
+
+$("file").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = ""; // memilih berkas yang sama dua kali tetap memicu change
+  if (file) readCard(file);
+});
+
+function closeCamera() {
+  state.stream?.getTracks().forEach((t) => t.stop());
+  state.stream = null;
+  $("video").srcObject = null;
+  $("cam").hidden = true;
+}
+
+$("cam-open").addEventListener("click", async () => {
+  $("cam-error").hidden = true;
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } } });
+  } catch (e) {
+    const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+    $("cam-error").textContent = denied
+      ? "Akses kamera ditolak. Izinkan kamera di pengaturan browser, atau pilih dari file."
+      : "Kamera tidak ditemukan atau tidak bisa dipakai. Pilih dari file.";
+    $("cam-error").hidden = false;
+    return;
+  }
+  $("video").srcObject = state.stream;
+  $("cam").hidden = false;
+});
+
+$("cam-shot").addEventListener("click", () => {
+  const v = $("video");
+  if (!v.videoWidth) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = v.videoWidth;
+  canvas.height = v.videoHeight;
+  canvas.getContext("2d").drawImage(v, 0, 0);
+  canvas.toBlob((b) => { if (b) { closeCamera(); readCard(b); } }, "image/jpeg", 0.92);
+});
+
+$("cam-close").addEventListener("click", closeCamera);
+addEventListener("pagehide", closeCamera);
+</script>
+</body>
+</html>

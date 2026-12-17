@@ -109,12 +109,6 @@ li { margin-bottom: 4px; }
     <section class="panel" aria-labelledby="h-setup">
       <h2 id="h-setup">1. Pengaturan</h2>
       <fieldset>
-        <label for="key">API key</label>
-        <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-help key-err">
-        <p id="key-err" class="field-err" role="alert" hidden></p>
-        <p id="key-help" class="muted small">Nilai <code>FACE_API_KEY</code> dari <code>.env</code>. Hanya disimpan di memori halaman ini dan hilang saat halaman dimuat ulang.</p>
-      </fieldset>
-      <fieldset>
         <legend>Apa yang ingin Anda lakukan?</legend>
         <div class="modes" id="modes">
           <label class="opt"><input type="radio" name="mode" value="enroll"><span><strong>Daftarkan wajah</strong><span class="d">Simpan wajah baru dengan sebuah ID. Mulai dari sini jika belum ada data.</span></span></label>
@@ -221,7 +215,6 @@ const REASONS = {
   LOW_DETECTION_SCORE: "Deteksi wajah tidak yakin. Perbaiki cahaya dan sudut.",
 };
 const ERRORS = {
-  USER_NOT_LOGGED_IN: "API key kosong atau salah.",
   IDENTITY_NOT_FOUND: "ID itu belum terdaftar. Daftarkan dulu, atau cek ejaan ID.",
   IDENTITY_ALREADY_EXISTS: "ID itu sudah terdaftar. Pakai ID lain, atau hapus yang lama.",
   ENROLLMENT_REJECTED: "Tidak ada foto yang lolos pemeriksaan kualitas dan keaslian. Coba foto lain.",
@@ -254,7 +247,6 @@ function fieldError(name, msg) {
   e.hidden = !msg;
   if (msg) $(name).setAttribute("aria-invalid", "true"); else $(name).removeAttribute("aria-invalid");
 }
-$("key").addEventListener("input", () => fieldError("key", ""));
 $("identity").addEventListener("input", () => fieldError("identity", ""));
 
 function setBusy(on) {
@@ -372,14 +364,15 @@ $("cam-shot").addEventListener("click", async () => {
 window.addEventListener("pagehide", closeCamera);
 
 /* ---------- panggilan API ---------- */
+/* Rute /demo/api sama dengan /v1 tetapi tanpa API key, jadi tidak ada rahasia di browser. */
+const API = "/demo/api";
 async function call(path, init) {
-  const res = await fetch(path, { ...init, headers: { "X-API-Key": $("key").value.trim(), "Accept-Language": "id" } });
+  const res = await fetch(API + path, { ...init, headers: { "Accept-Language": "id" } });
   let body = null;
   try { body = await res.json(); } catch { /* tubuh kosong, mis. 204 */ }
   return { status: res.status, body };
 }
 function precheck() {
-  fieldError("key", $("key").value.trim() ? "" : "Isi API key dulu.");
   let idMsg = "";
   if (mode() !== "identify") {
     const v = $("identity").value;
@@ -387,7 +380,6 @@ function precheck() {
     else if (!ID_RE.test(v)) idMsg = "ID hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung (maksimal 64).";
   }
   fieldError("identity", idMsg);
-  if (!$("key-err").hidden) { $("key").focus(); return false; }
   if (!$("identity-err").hidden) { $("identity").focus(); return false; }
   return true;
 }
@@ -396,11 +388,11 @@ function submit(blobs) {
   const fd = new FormData();
   let path;
   if (m === "enroll") {
-    path = "/v1/identities";
+    path = "/identities";
     fd.append("identityId", $("identity").value);
     blobs.forEach((b, i) => fd.append("files", b, "shot" + i + ".jpg"));
   } else {
-    path = m === "verify" ? "/v1/identities/" + encodeURIComponent($("identity").value) + "/verify" : "/v1/identify";
+    path = m === "verify" ? "/identities/" + encodeURIComponent($("identity").value) + "/verify" : "/identify";
     fd.append("file", blobs[blobs.length - 1], "probe.jpg");
   }
   return call(path, { method: "POST", body: fd });
@@ -449,7 +441,6 @@ function showApiError(status, body) {
   const extra = [h("p", { class: "muted small" }, "Kode teknis: " + e.type + " (" + e.code + ", HTTP " + status + ")")];
   if (e.details) extra.push(h("ul", {}, ...Object.entries(e.details).map(([f, msgs]) => h("li", {}, f + ": " + msgs.join(" ")))));
   if (e.type === "IDENTITY_NOT_FOUND") extra.push(actionBtn("Daftarkan ID ini", goEnroll));
-  if (e.type === "USER_NOT_LOGGED_IN") { fieldError("key", "API key salah. Cek nilai FACE_API_KEY di .env."); $("key").focus(); }
   showError(ERRORS[e.type] || "Server menolak permintaan.", ...extra);
 }
 function timingsTable(t) {
@@ -503,7 +494,7 @@ const idState = { ids: null };
 function renderIds() {
   const box = $("ids");
   if (idState.ids === null) {
-    box.replaceChildren(h("p", { class: "muted" }, $("key").value.trim() ? "Daftar belum dimuat. Klik Muat ulang daftar." : "Isi API key di atas, lalu klik Muat ulang daftar."));
+    box.replaceChildren(h("p", { class: "muted" }, "Daftar belum dimuat. Klik Muat ulang daftar."));
   } else if (!idState.ids.length) {
     box.replaceChildren(h("p", { class: "muted" }, "Belum ada identitas terdaftar."), actionBtn("Daftarkan wajah pertama", goEnroll));
   } else {
@@ -517,7 +508,7 @@ function idRow(id) {
     const no = actionBtn("Batal", () => { li.replaceChildren(h("span", { class: "id" }, id), ask); ask.focus(); });
     const yes = actionBtn("Ya, hapus", async () => {
       yes.disabled = true;
-      const { status, body } = await call("/v1/identities/" + encodeURIComponent(id), { method: "DELETE" });
+      const { status, body } = await call("/identities/" + encodeURIComponent(id), { method: "DELETE" });
       if (status === 204 || (body && body.error && body.error.type === "IDENTITY_NOT_FOUND")) {
         $("ids-status").textContent = id + " dihapus.";
         await loadIdentities(true);
@@ -535,13 +526,11 @@ function idRow(id) {
   return li;
 }
 async function loadIdentities(keepStatus) {
-  if (!$("key").value.trim()) { idState.ids = null; renderIds(); return; }
   if (!keepStatus) $("ids-status").textContent = "Memuat daftar...";
   try {
-    const { body } = await call("/v1/identities", {});
+    const { body } = await call("/identities", {});
     if (body && body.error) {
       idState.ids = null;
-      if (body.error.type === "USER_NOT_LOGGED_IN") fieldError("key", "API key salah. Cek nilai FACE_API_KEY di .env.");
       $("ids-status").textContent = ERRORS[body.error.type] || "Daftar tidak bisa dimuat.";
     } else {
       idState.ids = body.data.identityIds;
@@ -554,14 +543,13 @@ async function loadIdentities(keepStatus) {
   renderIds();
 }
 $("ids-refresh").addEventListener("click", () => loadIdentities());
-$("key").addEventListener("change", () => { if ($("key").value.trim()) loadIdentities(); });
 
 function deleteControl(id) {
   const wrap = h("div", { class: "row mt" });
   const ask = actionBtn("Hapus identitas " + id, () => {
     const no = actionBtn("Batal", () => { wrap.replaceChildren(ask); ask.focus(); });
     const yes = actionBtn("Ya, hapus " + id, async () => {
-      const { status, body } = await call("/v1/identities/" + encodeURIComponent(id), { method: "DELETE" });
+      const { status, body } = await call("/identities/" + encodeURIComponent(id), { method: "DELETE" });
       if (status === 204) { showResult(h("div", { class: "verdict warn" }, h("h3", {}, "Identitas dihapus"), h("p", {}, id + " tidak ada lagi di database."))); loadIdentities(); }
       else if (body && body.error) showApiError(status, body);
     }, "danger");
@@ -591,6 +579,7 @@ function renderEnroll(d) {
 
 syncMode();
 renderIds();
+loadIdentities();
 </script>
 </body>
 </html>

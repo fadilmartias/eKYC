@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import Depends, Request, Security, UploadFile
 from fastapi.security import APIKeyHeader
 
-from app.application.services import EnrollmentService, IdentityService, RecognitionService
+from app.application.services import DocumentService, EnrollmentService, IdentityService, RecognitionService
 from app.delivery.http.middleware import constant_time_equal
 from app.domain.errors import NotReady, UserNotLoggedIn
 from app.infrastructure.config import Settings
@@ -23,6 +23,7 @@ class Services:
     enrollment: EnrollmentService
     recognition: RecognitionService
     identities: IdentityService
+    documents: DocumentService
     is_ready: Callable[[], bool]
     close: Callable[[], None] = lambda: None
 

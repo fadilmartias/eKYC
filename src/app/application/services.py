@@ -7,10 +7,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from app.application.pipeline import Assessment, FacePipeline, ProbeResult
-from app.application.ports import EmbeddingRepository, Image
+from app.application.ports import EmbeddingRepository, Image, TextReader
 from app.application.timing import StageTimer
 from app.domain.embedding import cosine_similarity, mean_normalized, similarities
 from app.domain.errors import EnrollmentRejected, IdentityAlreadyExists, IdentityNotFound
+from app.domain.id_card import CardResult, parse_card
 from app.domain.matching import decide_identify, decide_verify
 from app.domain.models import (
     Identity,
@@ -51,6 +52,16 @@ class RecognitionResult:
     liveness: LivenessResult | None
     face_count: int
     timings_ms: dict[str, float]
+
+
+class DocumentService:
+    """Reads a KTP or SIM photo into typed fields."""
+
+    def __init__(self, reader: TextReader) -> None:
+        self._reader = reader
+
+    def read_card(self, image: Image) -> CardResult:
+        return parse_card(self._reader.read(image))
 
 
 class EnrollmentService:

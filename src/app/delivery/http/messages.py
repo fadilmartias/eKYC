@@ -18,6 +18,10 @@ ERROR_MESSAGES: dict[str, dict[Locale, str]] = {
     },
     "INVALID_IMAGE": {"en": "The file is not a supported image.", "id": "Berkas bukan gambar yang didukung."},
     "INVALID_REQUEST": {"en": "The request is not valid.", "id": "Permintaan tidak valid."},
+    "UNRECOGNIZED_DOCUMENT": {
+        "en": "The image is not a readable KTP or SIM.",
+        "id": "Gambar bukan KTP atau SIM yang dapat dibaca.",
+    },
     "PAYLOAD_TOO_LARGE": {"en": "The upload is too large.", "id": "Ukuran unggahan terlalu besar."},
     "VALIDATION_ERROR": {"en": "Some inputs are not valid.", "id": "Beberapa input tidak valid."},
     "NOT_FOUND": {"en": "Resource not found.", "id": "Sumber daya tidak ditemukan."},

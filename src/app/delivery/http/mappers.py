@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 from app.application.services import EnrollResult, RecognitionResult
 from app.delivery.http.schemas import (
+    CardData,
     EnrollData,
     LivenessData,
     PoseData,
@@ -11,6 +14,7 @@ from app.delivery.http.schemas import (
     RecognitionData,
     ShotRejectionData,
 )
+from app.domain.id_card import CardResult
 from app.domain.models import Outcome
 
 
@@ -43,6 +47,10 @@ def recognition_data(r: RecognitionResult) -> RecognitionData:
         else None,
         timings_ms=_round(r.timings_ms),
     )
+
+
+def card_data(r: CardResult) -> CardData:
+    return CardData(**asdict(r))
 
 
 def enroll_data(r: EnrollResult) -> EnrollData:

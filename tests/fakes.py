@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 
 from app.domain.embedding import l2_normalize
 from app.domain.errors import IdentityAlreadyExists
+from app.domain.id_card import TextLine
 from app.domain.models import (
     BBox,
     DetectedFace,
@@ -18,6 +19,15 @@ from app.domain.models import (
     Pose,
     Vector,
 )
+
+
+class FakeTextReader:
+    def __init__(self, lines: list[TextLine]) -> None:
+        self._lines = lines
+
+    def read(self, image: NDArray[np.uint8]) -> list[TextLine]:
+        return self._lines
+
 
 FRONTAL = Pose(0, 0, 0)
 LANDMARKS = np.zeros((5, 2), dtype=np.float32)

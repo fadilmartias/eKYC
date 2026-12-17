@@ -51,6 +51,13 @@ class InvalidMrz(DomainError):
     code = 422005
 
 
+class UnrecognizedDocument(DomainError):
+    """The OCR text shows neither a KTP nor a SIM."""
+
+    type = "UNRECOGNIZED_DOCUMENT"
+    code = 422006
+
+
 class PayloadTooLarge(DomainError):
     type = "PAYLOAD_TOO_LARGE"
     code = 413001

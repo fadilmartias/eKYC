@@ -7,6 +7,7 @@ from typing import Protocol
 import numpy as np
 from numpy.typing import NDArray
 
+from app.domain.id_card import TextLine
 from app.domain.models import DetectedFace, Identity, LivenessResult, Vector
 
 Image = NDArray[np.uint8]  # BGR, HxWx3
@@ -28,6 +29,12 @@ class LivenessChecker(Protocol):
     """Swap implementations (model, rules) here without touching matching code."""
 
     def check(self, image: Image, face: DetectedFace) -> LivenessResult: ...
+
+
+class TextReader(Protocol):
+    def read(self, image: Image) -> list[TextLine]:
+        """Every text line found in the image, with its box."""
+        ...
 
 
 class EmbeddingRepository(Protocol):

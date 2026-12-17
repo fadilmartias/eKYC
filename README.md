@@ -76,6 +76,7 @@ Semua route di bawah `/v1` memerlukan header `X-API-Key`. `/healthz` (liveness) 
 | `DELETE` | `/v1/identities/{id}` | Hapus identitas |
 | `POST` | `/v1/identities/{id}/verify` | Verifikasi 1:1. Form: `file` |
 | `POST` | `/v1/identify` | Identifikasi 1:N. Form: `file` |
+| `POST` | `/v1/documents/read` | Baca foto KTP atau SIM (OCR) menjadi field. Form: `file`. Lihat [Baca KTP dan SIM](#baca-ktp-dan-sim) |
 
 ```bash
 K="X-API-Key: <FACE_API_KEY>"
@@ -115,14 +116,15 @@ Aturan kontrak yang perlu diketahui klien:
 
 Buka `http://localhost:8000/demo` setelah API jalan. Halaman ini untuk mencoba tanpa menulis klien:
 
-- Masukkan `FACE_API_KEY` (hanya disimpan di memori halaman, tidak pernah di HTML atau `localStorage`).
+- Tidak perlu API key. Halaman memanggil `/demo/api/...`, yaitu router yang sama dengan `/v1` tanpa pemeriksaan key, jadi tidak ada rahasia di browser. Rute ini hanya ada saat `FACE_ENVIRONMENT` bukan `production`, tidak masuk `openapi/internal.json`, dan `/v1` tetap wajib memakai `X-API-Key`.
+- Selama dev server bisa dijangkau dari jaringan, siapa pun di jaringan itu bisa mendaftar, mencari, dan menghapus identitas lewat `/demo/api`. Jangan buka dev server ke jaringan umum.
 - Pilih tujuan: `Daftarkan wajah` (simpan wajah baru dengan ID), `Cari wajah` (cocokkan ke semua identitas), atau `Cocokkan wajah` (cocokkan ke satu ID).
 - Ambil foto dari kamera (`Buka kamera`, ada oval panduan posisi wajah) atau `Pilih dari file` (JPEG, PNG, WebP).
 - Mode cari dan cocokkan langsung memeriksa begitu foto diambil atau dipilih. Mode daftar mengumpulkan beberapa foto, lalu dikirim dengan `Daftarkan wajah`.
 - Untuk cari dan cocokkan, `Kirim otomatis tiap 2 detik` mengirim frame kamera berulang.
-- Kesalahan input (API key kosong, ID tidak valid) muncul di bawah kolomnya. Hasil menampilkan keputusan, hal yang perlu diperbaiki bila kualitas kurang, kemiripan, dan keaslian. Waktu per tahap dan JSON mentah ada di `Detail teknis`.
+- Kesalahan input (mis. ID tidak valid) muncul di bawah kolomnya. Hasil menampilkan keputusan, hal yang perlu diperbaiki bila kualitas kurang, kemiripan, dan keaslian. Waktu per tahap dan JSON mentah ada di `Detail teknis`.
 - Tombol lanjutan muncul di hasil: `Daftarkan wajah ini` bila belum ada identitas dan `Coba cari wajah ini` setelah mendaftar.
-- Panel `Identitas terdaftar` (di bawah form foto) menampilkan semua ID tersimpan. Setiap baris punya `Hapus` dengan konfirmasi. Daftar dimuat otomatis setelah API key diisi, dan diperbarui setelah mendaftar atau menghapus.
+- Panel `Identitas terdaftar` (di bawah form foto) menampilkan semua ID tersimpan. Setiap baris punya `Hapus` dengan konfirmasi. Daftar dimuat otomatis saat halaman dibuka, dan diperbarui setelah mendaftar atau menghapus.
 
 Batasan:
 
@@ -130,6 +132,15 @@ Batasan:
 - API tidak mengembalikan bounding box, jadi pratinjau kamera tidak menggambar kotak di wajah.
 - Halaman tidak dipasang saat `FACE_ENVIRONMENT=production`, dan tidak masuk `openapi/internal.json`.
 - Halaman memakai CSP dengan nonce per permintaan. Semua koneksi hanya ke origin yang sama.
+
+### Halaman uji baca KTP dan SIM
+
+Buka `http://localhost:8000/demo/ocr`. **Tanpa API key**: halaman memanggil `POST /demo/api/documents/read` (aturan dan peringatan jaringan sama dengan halaman uji wajah di atas).
+
+- `Pilih dari file` atau `Buka kamera` (kamera belakang bila ada). Hasil muncul otomatis setelah foto dipilih.
+- Foto diperkecil di browser (sisi terpanjang 1600 px, JPEG) sebelum dikirim, jadi foto ponsel penuh tidak kena batas 2 MB. Orientasi EXIF diikuti.
+- Hasil menampilkan jenis kartu, golongan SIM, dan semua field yang terbaca. `warnings` tampil sebagai kotak kuning berbahasa Indonesia. Gambar bukan KTP/SIM menampilkan pesan error dan saran foto ulang. JSON mentah ada di `Data mentah`.
+- Foto tidak disimpan di server.
 
 ## CLI: gambar, folder, webcam
 
@@ -257,6 +268,26 @@ Aturan ketergantungan dijaga `import-linter`: `domain` dan `application` tidak m
 - **Data biometrik** bersifat sensitif. Embedding disimpan tanpa enkripsi di SQLite. Enkripsi disk atau kolom, batasi akses ke berkas database, dan periksa kewajiban hukum yang berlaku (misalnya UU PDP) sebelum menyimpan data wajah.
 - Inferensi berjalan di thread pool dengan batas `FACE_MAX_CONCURRENT_INFERENCE` agar event loop tetap bebas. Satu proses per container, skala dengan replika. Setiap replika memuat model sendiri, jadi ukur memori di mesin target.
 - SQLite cocok untuk satu replika dan galeri sampai puluhan ribu identitas. Lebih dari itu, pindah ke adapter `pgvector`.
+
+## Baca KTP dan SIM
+
+`POST /v1/documents/read` membaca foto KTP atau SIM (golongan apa pun, mis. A dan C) dan mengembalikan field terstruktur: `kind` (`KTP`/`SIM`), `licenseClass`, `nik`, `name`, `placeOfBirth`, `birthDate`, `sex`, `bloodType`, `address`, `rtRw`, `village`, `district`, `religion`, `maritalStatus`, `occupation`, `nationality`, `issuer`, `validUntil`, `lifetime`, dan `warnings`.
+
+```bash
+curl -H "$K" -F file=@ktp.jpeg localhost:8000/v1/documents/read
+```
+
+**Tidak ada training.** Teks dibaca model OCR pretrained (PP-OCR lewat RapidOCR, ONNX, ikut terpasang di wheel; tidak ada unduhan saat runtime). Yang kami tulis hanya parser per jenis kartu: label dicocokkan longgar, nilai KTP diambil dari baris yang sama, nilai SIM dari kolom di bawah labelnya. Tiga foto di `data/` (satu KTP, satu SIM A, satu SIM C, orang yang sama) terlalu sedikit untuk melatih model. Foto itu dipakai sebagai tes integrasi (`tests/integration/test_real_ocr.py`, dilewati bila `data/` tidak ada). Tes unit memakai kartu sintetis.
+
+Pemeriksaan silang: NIK divalidasi struktur (kode provinsi, tanggal lahir, +40 hari untuk perempuan, salah baca OCR seperti `O`→`0` diperbaiki) lalu dibandingkan dengan tanggal lahir dan jenis kelamin yang tercetak. Ketidakcocokan muncul di `warnings` (`nik_birth_date_mismatch`, `nik_sex_mismatch`, `nik_not_found`, `name_not_found`), bukan ditebak diam-diam. Gambar yang bukan KTP/SIM dijawab `422 UNRECOGNIZED_DOCUMENT`.
+
+Batasan:
+
+- Spasi antar kata di KTP sering hilang oleh OCR (`M.FADILMARTIAS`, `TANGKERANGTENGAH`). Agama, status perkawinan, kewarganegaraan, dan beberapa pekerjaan umum dipulihkan dari daftar tertutup; nama dan alamat tidak.
+- Akurasi pada kartu lain belum terukur. Uji baru mencakup tiga foto itu. Untuk angka akurasi, kumpulkan foto berlabel dari banyak orang.
+- Foto penuh dari ponsel biasanya di atas batas bawaan 2 MB. Naikkan `FACE_MAX_IMAGE_BYTES` (dan `FACE_MAX_IMAGE_PIXELS` bila perlu).
+- Kartu yang sangat miring, silau, atau terpotong tidak diluruskan. Parser menganggap kartu kira-kira tegak.
+- Hasil OCR berisi data pribadi: jangan dicatat di log atau disimpan tanpa dasar hukum yang jelas (UU PDP).
 
 ## Batasan yang diketahui
 

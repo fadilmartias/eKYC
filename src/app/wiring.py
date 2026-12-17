@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from app.application.pipeline import FacePipeline
 from app.application.quality import QualityGate
-from app.application.services import EnrollmentService, IdentityService, RecognitionService
+from app.application.services import DocumentService, EnrollmentService, IdentityService, RecognitionService
 from app.delivery.http.deps import Services
 from app.infrastructure.config import Settings
 from app.infrastructure.insightface_engine import InsightFaceEngine, InsightFaceLivenessChecker
+from app.infrastructure.rapidocr_reader import RapidOcrReader
 from app.infrastructure.sqlite_repository import SqliteEmbeddingRepository
 
 
@@ -33,6 +34,7 @@ def build_services(settings: Settings) -> Services:
         enrollment=EnrollmentService(pipeline, repo),
         recognition=RecognitionService(pipeline, repo, settings.match_policy),
         identities=IdentityService(repo),
+        documents=DocumentService(RapidOcrReader()),
         is_ready=lambda: repo.get("__readyz__") is None,
         close=repo.close,
     )
