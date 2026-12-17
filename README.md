@@ -77,6 +77,7 @@ Semua route di bawah `/v1` memerlukan header `X-API-Key`. `/healthz` (liveness) 
 | `POST` | `/v1/identities/{id}/verify` | Verifikasi 1:1. Form: `file` |
 | `POST` | `/v1/identify` | Identifikasi 1:N. Form: `file` |
 | `POST` | `/v1/documents/read` | Baca foto KTP atau SIM (OCR) menjadi field. Form: `file`. Lihat [Baca KTP dan SIM](#baca-ktp-dan-sim) |
+| `POST` | `/v1/documents/business-card` | Baca foto kartu nama berformat bebas. Form: `file`. Lihat [Baca kartu nama](#baca-kartu-nama) |
 
 ```bash
 K="X-API-Key: <FACE_API_KEY>"
@@ -288,6 +289,32 @@ Batasan:
 - Foto penuh dari ponsel biasanya di atas batas bawaan 2 MB. Naikkan `FACE_MAX_IMAGE_BYTES` (dan `FACE_MAX_IMAGE_PIXELS` bila perlu).
 - Kartu yang sangat miring, silau, atau terpotong tidak diluruskan. Parser menganggap kartu kira-kira tegak.
 - Hasil OCR berisi data pribadi: jangan dicatat di log atau disimpan tanpa dasar hukum yang jelas (UU PDP).
+
+## Baca kartu nama
+
+`POST /v1/documents/business-card` membaca kartu nama dengan susunan apa pun. Hasil: `name`, `title`, `company`, `brand`, `phones` (dinormalkan ke `+62...`), `emails`, `websites`, `address`, `other`, `warnings`.
+
+```bash
+curl -H "$K" -F file=@kartu-nama.jpeg localhost:8000/v1/documents/business-card
+```
+
+Tidak ada template tetap, jadi ini heuristik di atas teks OCR yang sama:
+
+- **Pasti (pola):** email, telepon, dan situs dicari dengan pola. Spasi di sekitar `@` yang salah baca diperbaiki. Nomor yang diawali `Fax`/`F:` tidak dihitung telepon. Nomor tanpa kode negara dianggap Indonesia (`08...` menjadi `+628...`).
+- **Alamat:** blok baris yang memuat kata kunci alamat (Jl., No., RT, Kec., Kab., Ruko, Street, Floor, dan sejenisnya), ditambah baris sesudahnya bila memuat kode pos.
+- **Perusahaan:** baris berawalan `PT`/`CV`/`UD`/`PD` atau berakhiran `Tbk`/`Inc`/`Ltd` dan sejenisnya.
+- **Jabatan:** baris yang memuat kata jabatan umum (CEO, Manager, Director, Direktur, Sales, dan sejenisnya).
+- **Nama:** baris 2 sampai 4 kata alfabet dengan huruf terbesar. Bila ukurannya imbang, baris yang kata-katanya cocok dengan bagian depan email menang.
+- **Merek:** teks yang tidak diklaim siapa pun dan berada di atas nama, biasanya tulisan di logo. Logo berupa gambar tidak terbaca OCR. Di kartu contoh, logo `dji` hilang dan hanya `AGRICULTURE` yang terbaca.
+- **Sisanya** dikembalikan apa adanya di `other`, tidak dibuang dan tidak ditebak.
+
+Endpoint ini selalu `200`. Data dasar yang tidak ditemukan muncul di `warnings` (`name_not_found`, `phone_not_found`, `email_not_found`). Batasan:
+
+- Perusahaan tanpa awalan atau akhiran badan usaha, atau jabatan yang tidak ada di daftar kata, jatuh ke `other`.
+- Kartu dua bahasa atau dua sisi, dan nama satu kata, belum ditangani. Satu foto dianggap satu sisi.
+- Akurasi pada kartu lain belum terukur: uji baru satu kartu asli plus kartu sintetis. Bila layout kartumu sering gagal, kirim contohnya supaya aturannya disesuaikan. Untuk layout yang sangat beragam, ekstraksi dengan LLM lebih tahan banting, tetapi mengirim data kontak ke layanan luar dan perlu dipertimbangkan terpisah.
+
+Halaman `/demo/ocr` punya pilihan `Kartu nama`.
 
 ## Batasan yang diketahui
 

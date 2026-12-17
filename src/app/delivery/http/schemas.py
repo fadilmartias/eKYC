@@ -94,6 +94,21 @@ class IdentityListData(ApiModel):
     identity_ids: list[str]
 
 
+class BusinessCardData(ApiModel):
+    """Free-form card. Layouts vary, so fields are best effort; `other` keeps lines nothing claimed."""
+
+    name: str | None
+    title: str | None
+    company: str | None
+    brand: str | None
+    phones: list[str]
+    emails: list[str]
+    websites: list[str]
+    address: str | None
+    other: list[str]
+    warnings: list[str]
+
+
 class CardData(ApiModel):
     """Fields read from a KTP or SIM. `warnings` lists failed cross-checks (e.g. `nik_birth_date_mismatch`)."""
 

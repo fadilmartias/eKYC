@@ -1,11 +1,27 @@
 {
   "components": {
     "schemas": {
+      "Body_documents_read_business_card": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "One photo (JPEG, PNG or WebP).",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_documents_read_business_card",
+        "type": "object"
+      },
       "Body_documents_read_card": {
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "description": "Photo of one KTP or SIM (JPEG, PNG or WebP).",
+            "description": "One photo (JPEG, PNG or WebP).",
             "format": "binary",
             "title": "File",
             "type": "string"
@@ -73,6 +89,115 @@
           "file"
         ],
         "title": "Body_recognition_verify",
+        "type": "object"
+      },
+      "BusinessCardData": {
+        "description": "Free-form card. Layouts vary, so fields are best effort; `other` keeps lines nothing claimed.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Emails",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "other": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other",
+            "type": "array"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "websites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Websites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "company",
+          "brand",
+          "phones",
+          "emails",
+          "websites",
+          "address",
+          "other",
+          "warnings"
+        ],
+        "title": "BusinessCardData",
         "type": "object"
       },
       "CardData": {
@@ -348,6 +473,33 @@
           "timingsMs"
         ],
         "title": "EnrollData",
+        "type": "object"
+      },
+      "Envelope_BusinessCardData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BusinessCardData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[BusinessCardData]",
         "type": "object"
       },
       "Envelope_CardData_": {
@@ -915,8 +1067,56 @@
         ]
       }
     },
+    "/v1/documents/business-card": {
+      "post": {
+        "description": "A business card with any layout. Always 200: missing fields are null or listed in `warnings`.",
+        "operationId": "documents_read_business_card",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_documents_read_business_card"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_BusinessCardData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Read Business Card",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/v1/documents/read": {
       "post": {
+        "description": "A KTP or a SIM (any class). Other images answer 422 `UNRECOGNIZED_DOCUMENT`.",
         "operationId": "documents_read_card",
         "requestBody": {
           "content": {

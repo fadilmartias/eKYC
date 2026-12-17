@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from app.application.pipeline import Assessment, FacePipeline, ProbeResult
 from app.application.ports import EmbeddingRepository, Image, TextReader
 from app.application.timing import StageTimer
+from app.domain.business_card import BusinessCard, parse_business_card
 from app.domain.embedding import cosine_similarity, mean_normalized, similarities
 from app.domain.errors import EnrollmentRejected, IdentityAlreadyExists, IdentityNotFound
 from app.domain.id_card import CardResult, parse_card
@@ -62,6 +63,9 @@ class DocumentService:
 
     def read_card(self, image: Image) -> CardResult:
         return parse_card(self._reader.read(image))
+
+    def read_business_card(self, image: Image) -> BusinessCard:
+        return parse_business_card(self._reader.read(image))
 
 
 class EnrollmentService:

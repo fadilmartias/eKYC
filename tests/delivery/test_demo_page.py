@@ -47,6 +47,12 @@ async def test_ocr_demo_reads_a_card_without_an_api_key(make_client: MakeClient,
     assert resp.status_code == 200 and resp.json()["data"]["kind"] == "KTP"
 
 
+async def test_ocr_demo_reads_a_business_card_without_an_api_key(make_client: MakeClient, png: bytes) -> None:
+    async with make_client() as c:
+        resp = await c.post("/demo/api/documents/business-card", files={"file": ("card.png", png, "image/png")})
+    assert resp.status_code == 200 and "emails" in resp.json()["data"]
+
+
 async def test_face_demo_enroll_list_verify_identify_delete_without_an_api_key(
     make_client: MakeClient, png: bytes
 ) -> None:

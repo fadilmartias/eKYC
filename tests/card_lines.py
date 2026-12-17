@@ -12,6 +12,23 @@ def _lines(rows: list[tuple[str, int, int, int, int]]) -> list[TextLine]:
     return [TextLine(text, x0, y0, x1, y1, 0.99) for text, x0, y0, x1, y1 in rows]
 
 
+def business_card_lines() -> list[TextLine]:
+    """Portrait card laid out like a photographed one; the person and company are invented."""
+    return _lines(
+        [
+            ("AGRICULTURE", 124, 106, 514, 197),  # logo wording above the name
+            ("Rina Wijaya", 119, 384, 557, 475),  # biggest type on the card
+            ("Marketing Manager", 126, 495, 600, 557),
+            ("+62 812 5550 0199", 182, 636, 508, 679),
+            ("rina @ contoh-maju.co.id", 183, 694, 735, 747),  # OCR spaced the @
+            ("PT Contoh Maju Abadi", 129, 815, 724, 853),
+            ("Ruko Mawar No 3, JI. Merdeka Raya", 131, 864, 593, 887),  # OCR read "Jl." as "JI."
+            ("No.9, RT.01, Cibubur, Kec. Ciracas, Kota Jakarta Timur, DKI Jakarta", 128, 884, 849, 915),
+            ("13720", 130, 911, 191, 936),
+        ]
+    )
+
+
 def ktp_lines(nik: str = NIK, birth: str = "JAKARTA, 15-03-1990") -> list[TextLine]:
     return _lines(
         [

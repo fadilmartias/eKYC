@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 import pytest
 
+from app.domain.business_card import parse_business_card
 from app.domain.id_card import CardResult, parse_card
 from app.infrastructure.rapidocr_reader import RapidOcrReader
 
@@ -40,6 +41,18 @@ def test_card_kind_class_and_clean_checks(results: dict[str, CardResult], stem: 
     assert (r.kind, r.license_class) == (kind, license_class)
     assert r.nik is not None and r.name and r.birth_date and r.sex
     assert r.warnings == ()  # NIK agrees with the printed birth date and sex
+
+
+def test_business_card_photo_has_the_basics() -> None:
+    path = DATA / "kartu-nama.jpeg"
+    if not path.exists():
+        pytest.skip(f"{path} not present")
+    image = cv2.imread(str(path))
+    assert image is not None
+    card = parse_business_card(RapidOcrReader().read(np.asarray(image, dtype=np.uint8)))
+    assert card.name and card.emails and card.phones and card.company and card.address
+    assert card.warnings == ()
+    assert card.emails[0].split("@")[0].lower() in card.name.lower()  # no personal values hard-coded
 
 
 def test_the_three_cards_agree_on_the_holder(results: dict[str, CardResult]) -> None:
