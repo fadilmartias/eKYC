@@ -54,10 +54,16 @@ class Settings(BaseSettings):
     rt_hold_frames: int = Field(default=20, ge=1)
     rt_track_iou: float = Field(default=0.3, ge=0, le=1)
 
+    # CV extraction: any OpenAI-compatible /chat/completions endpoint. Off until llm_api_key is set.
+    llm_base_url: str = "https://router.dilztopup.com/v1"
+    llm_api_key: SecretStr | None = None
+    llm_model: str = "gpt-4o-mini"
+
     # Storage and limits
     db_path: Path = Path("data/embeddings.sqlite3")
     max_image_bytes: int = Field(default=2 * 1024 * 1024, ge=1024)
     max_image_pixels: int = Field(default=25_000_000, ge=1024)
+    max_cv_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
     max_shots: int = Field(default=10, ge=1, le=50)
     max_concurrent_inference: int = Field(default=2, ge=1)
 

@@ -78,6 +78,7 @@ Semua route di bawah `/v1` memerlukan header `X-API-Key`. `/healthz` (liveness) 
 | `POST` | `/v1/identify` | Identifikasi 1:N. Form: `file` |
 | `POST` | `/v1/documents/read` | Baca foto KTP atau SIM (OCR) menjadi field. Form: `file`. Lihat [Baca KTP dan SIM](#baca-ktp-dan-sim) |
 | `POST` | `/v1/documents/business-card` | Baca foto kartu nama berformat bebas. Form: `file`. Lihat [Baca kartu nama](#baca-kartu-nama) |
+| `POST` | `/v1/documents/cv` | Ekstrak CV (PDF atau foto) menjadi data terstruktur lewat LLM. Form: `file`. Lihat [Ekstrak CV](#ekstrak-cv) |
 
 ```bash
 K="X-API-Key: <FACE_API_KEY>"
@@ -133,6 +134,10 @@ Batasan:
 - API tidak mengembalikan bounding box, jadi pratinjau kamera tidak menggambar kotak di wajah.
 - Halaman tidak dipasang saat `FACE_ENVIRONMENT=production`, dan tidak masuk `openapi/internal.json`.
 - Halaman memakai CSP dengan nonce per permintaan. Semua koneksi hanya ke origin yang sama.
+
+### Halaman uji ekstrak CV
+
+Buka `http://localhost:8000/demo/cv`, pilih PDF atau foto CV. Tanpa API key (memanggil `POST /demo/api/documents/cv`), tetapi `FACE_LLM_API_KEY` di server harus terisi. Lihat [Ekstrak CV](#ekstrak-cv).
 
 ### Halaman uji baca KTP dan SIM
 
@@ -289,6 +294,22 @@ Batasan:
 - Foto penuh dari ponsel biasanya di atas batas bawaan 2 MB. Naikkan `FACE_MAX_IMAGE_BYTES` (dan `FACE_MAX_IMAGE_PIXELS` bila perlu).
 - Kartu yang sangat miring, silau, atau terpotong tidak diluruskan. Parser menganggap kartu kira-kira tegak.
 - Hasil OCR berisi data pribadi: jangan dicatat di log atau disimpan tanpa dasar hukum yang jelas (UU PDP).
+
+## Ekstrak CV
+
+`POST /v1/documents/cv` menerima CV berupa PDF (harus punya lapisan teks) atau satu foto (JPEG, PNG, WebP; dibaca dengan OCR dulu). Teksnya dikirim ke LLM lewat API OpenAI-compatible, lalu hasilnya divalidasi ke bentuk tetap. Batas ukuran `FACE_MAX_CV_BYTES` (5 MiB).
+
+```bash
+curl -H "$K" -F file=@cv.pdf localhost:8000/v1/documents/cv
+```
+
+`data`: `fullName`, `title`, `email`, `phone` (angka dengan kode negara, tanpa `+`: `628123456789`), `location`, `summary`, `socialMedia` (objek `{"github": "lala"}`; kunci hanya `github`, `instagram`, `facebook`, `x`, `tiktok`, `linkedin`), `websites`, `skills` (`hardSkills`, `softSkills`), `experience[]` (`company`, `title`, `startDate`, `endDate`, `currentlyWorking`, `description`), `education[]` (`institution`, `major`, `degree`, `gpa`, `gpaScale`, `honor`, `startDate`, `endDate`), `languages`, `certifications`. Tanggal `YYYY-MM` (atau `YYYY`); `endDate` kosong saat masih bekerja.
+
+- Aktif bila `FACE_LLM_API_KEY` diisi. Tanpa itu endpoint menjawab 503 `NOT_READY`. Atur endpoint dan model dengan `FACE_LLM_BASE_URL` dan `FACE_LLM_MODEL`.
+- **Teks CV (data pribadi) dikirim ke layanan LLM tersebut.** Pastikan penyedianya boleh menerima data itu (UU PDP). Teks CV tidak dicatat di log.
+- Hasil LLM itu best effort: field yang tidak ada di CV `null`, `""` atau `[]`. Nomor telepon dan username sosmed dirapikan oleh kode, bukan LLM.
+- PDF hasil scan (tanpa lapisan teks) ditolak 422; kirim sebagai foto.
+- Kegagalan layanan LLM atau jawaban yang bukan JSON sesuai bentuk menjadi 502 `EXTRACTION_FAILED`.
 
 ## Baca kartu nama
 

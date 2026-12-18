@@ -109,6 +109,49 @@ class BusinessCardData(ApiModel):
     warnings: list[str]
 
 
+class SkillsData(ApiModel):
+    hard_skills: list[str]
+    soft_skills: list[str]
+
+
+class ExperienceData(ApiModel):
+    company: str | None
+    title: str | None
+    start_date: str  # YYYY-MM, YYYY, or "" when unknown
+    end_date: str  # "" while currently working or unknown
+    currently_working: bool
+    description: str | None
+
+
+class EducationData(ApiModel):
+    institution: str | None
+    major: str | None
+    degree: str | None
+    gpa: float | None
+    gpa_scale: float | None
+    honor: str | None
+    start_date: str
+    end_date: str
+
+
+class CvData(ApiModel):
+    """Read by a language model, so every field is best effort: unknown means null, "" or an empty list."""
+
+    full_name: str | None
+    title: str | None
+    email: str | None
+    phone: str | None  # digits with country code, no "+"
+    location: str | None
+    summary: str | None
+    social_media: dict[str, str]  # platform (github, instagram, facebook, x, tiktok, linkedin) -> username
+    websites: list[str]
+    skills: SkillsData
+    experience: list[ExperienceData]
+    education: list[EducationData]
+    languages: list[str]
+    certifications: list[str]
+
+
 class CardData(ApiModel):
     """Fields read from a KTP or SIM. `warnings` lists failed cross-checks (e.g. `nik_birth_date_mismatch`)."""
 

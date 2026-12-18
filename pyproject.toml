@@ -13,6 +13,7 @@ dependencies = [
   "numpy>=2.0",
   "pillow>=11.0",
   "rapidocr>=3.10.1",
+  "pypdf>=7.4.1",
 ]
 
 [dependency-groups]

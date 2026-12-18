@@ -22,7 +22,16 @@ from app.domain.models import DetectedFace, LivenessStatus, MatchPolicy
 from app.infrastructure.config import Settings
 from app.main import create_app
 from tests.card_lines import ktp_lines
-from tests.fakes import FakeDetector, FakeEmbedder, FakeLiveness, FakeTextReader, InMemoryRepo, make_face, sharp_image
+from tests.fakes import (
+    FakeCvExtractor,
+    FakeDetector,
+    FakeEmbedder,
+    FakeLiveness,
+    FakeTextReader,
+    InMemoryRepo,
+    make_face,
+    sharp_image,
+)
 
 type MakeClient = Callable[..., AbstractAsyncContextManager[httpx.AsyncClient]]
 
@@ -44,6 +53,7 @@ def make_services(
     repo: InMemoryRepo | None = None,
     ready: bool = True,
     card_lines: list[TextLine] | None = None,
+    cv_extractor: FakeCvExtractor | None = None,
 ) -> tuple[Services, InMemoryRepo]:
     repo = repo or InMemoryRepo()
     pipe = FacePipeline(
@@ -56,7 +66,7 @@ def make_services(
         EnrollmentService(pipe, repo),
         RecognitionService(pipe, repo, POLICY),
         IdentityService(repo),
-        DocumentService(FakeTextReader(card_lines if card_lines is not None else ktp_lines())),
+        DocumentService(FakeTextReader(card_lines if card_lines is not None else ktp_lines()), cv_extractor),
         is_ready=lambda: ready,
     )
     return services, repo

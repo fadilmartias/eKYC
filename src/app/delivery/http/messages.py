@@ -22,6 +22,10 @@ ERROR_MESSAGES: dict[str, dict[Locale, str]] = {
         "en": "The image is not a readable KTP or SIM.",
         "id": "Gambar bukan KTP atau SIM yang dapat dibaca.",
     },
+    "EXTRACTION_FAILED": {
+        "en": "The CV could not be extracted. Try again later.",
+        "id": "CV tidak dapat diekstrak. Coba lagi nanti.",
+    },
     "PAYLOAD_TOO_LARGE": {"en": "The upload is too large.", "id": "Ukuran unggahan terlalu besar."},
     "VALIDATION_ERROR": {"en": "Some inputs are not valid.", "id": "Beberapa input tidak valid."},
     "NOT_FOUND": {"en": "Resource not found.", "id": "Sumber daya tidak ditemukan."},

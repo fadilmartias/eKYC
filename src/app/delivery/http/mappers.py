@@ -8,6 +8,7 @@ from app.application.services import EnrollResult, RecognitionResult
 from app.delivery.http.schemas import (
     BusinessCardData,
     CardData,
+    CvData,
     EnrollData,
     LivenessData,
     PoseData,
@@ -16,6 +17,7 @@ from app.delivery.http.schemas import (
     ShotRejectionData,
 )
 from app.domain.business_card import BusinessCard
+from app.domain.cv import Cv
 from app.domain.id_card import CardResult
 from app.domain.models import Outcome
 
@@ -57,6 +59,15 @@ def card_data(r: CardResult) -> CardData:
 
 def business_card_data(r: BusinessCard) -> BusinessCardData:
     return BusinessCardData(**asdict(r))
+
+
+def cv_data(r: Cv) -> CvData:
+    d = asdict(r)
+    for item in (*d["experience"], *d["education"]):
+        current = item.get("currently_working", False)
+        item["start_date"] = item["start_date"] or ""
+        item["end_date"] = "" if current else item["end_date"] or ""
+    return CvData(**d)
 
 
 def enroll_data(r: EnrollResult) -> EnrollData:

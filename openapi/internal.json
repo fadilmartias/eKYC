@@ -33,6 +33,22 @@
         "title": "Body_documents_read_card",
         "type": "object"
       },
+      "Body_documents_read_cv": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "A PDF with a text layer, or one photo (JPEG, PNG or WebP).",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_documents_read_cv",
+        "type": "object"
+      },
       "Body_identities_enroll_identity": {
         "properties": {
           "files": {
@@ -441,6 +457,229 @@
         "title": "CardData",
         "type": "object"
       },
+      "CvData": {
+        "description": "Read by a language model, so every field is best effort: unknown means null, \"\" or an empty list.",
+        "properties": {
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/EducationData"
+            },
+            "title": "Education",
+            "type": "array"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceData"
+            },
+            "title": "Experience",
+            "type": "array"
+          },
+          "fullName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fullname"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "skills": {
+            "$ref": "#/components/schemas/SkillsData"
+          },
+          "socialMedia": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Socialmedia",
+            "type": "object"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "websites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Websites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fullName",
+          "title",
+          "email",
+          "phone",
+          "location",
+          "summary",
+          "socialMedia",
+          "websites",
+          "skills",
+          "experience",
+          "education",
+          "languages",
+          "certifications"
+        ],
+        "title": "CvData",
+        "type": "object"
+      },
+      "EducationData": {
+        "properties": {
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "endDate": {
+            "title": "Enddate",
+            "type": "string"
+          },
+          "gpa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpa"
+          },
+          "gpaScale": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpascale"
+          },
+          "honor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Honor"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "major": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Major"
+          },
+          "startDate": {
+            "title": "Startdate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "institution",
+          "major",
+          "degree",
+          "gpa",
+          "gpaScale",
+          "honor",
+          "startDate",
+          "endDate"
+        ],
+        "title": "EducationData",
+        "type": "object"
+      },
       "EnrollData": {
         "properties": {
           "acceptedShots": {
@@ -527,6 +766,33 @@
           "meta"
         ],
         "title": "Envelope[CardData]",
+        "type": "object"
+      },
+      "Envelope_CvData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CvData"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[CvData]",
         "type": "object"
       },
       "Envelope_EnrollData_": {
@@ -662,6 +928,65 @@
           "meta"
         ],
         "title": "Envelope[RecognitionData]",
+        "type": "object"
+      },
+      "ExperienceData": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "currentlyWorking": {
+            "title": "Currentlyworking",
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "endDate": {
+            "title": "Enddate",
+            "type": "string"
+          },
+          "startDate": {
+            "title": "Startdate",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "company",
+          "title",
+          "startDate",
+          "endDate",
+          "currentlyWorking",
+          "description"
+        ],
+        "title": "ExperienceData",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -968,6 +1293,30 @@
         "title": "ShotRejectionData",
         "type": "object"
       },
+      "SkillsData": {
+        "properties": {
+          "hardSkills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hardskills",
+            "type": "array"
+          },
+          "softSkills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Softskills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hardSkills",
+          "softSkills"
+        ],
+        "title": "SkillsData",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1109,6 +1458,53 @@
           }
         ],
         "summary": "Read Business Card",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/cv": {
+      "post": {
+        "description": "A CV as a PDF with a text layer, or as a photo (OCR). A language model fills the fields: best effort.",
+        "operationId": "documents_read_cv",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_documents_read_cv"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CvData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Read Cv",
         "tags": [
           "documents"
         ]

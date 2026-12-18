@@ -53,6 +53,25 @@ async def test_ocr_demo_reads_a_business_card_without_an_api_key(make_client: Ma
     assert resp.status_code == 200 and "emails" in resp.json()["data"]
 
 
+async def test_cv_demo_page_is_served_with_nonce_and_without_the_key(make_client: MakeClient) -> None:
+    async with make_client() as c:
+        page = await c.get("/demo/cv")
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    nonce = re.search(r"'nonce-([^']+)'", page.headers["content-security-policy"])
+    assert nonce is not None and f'nonce="{nonce.group(1)}"' in page.text and "__NONCE__" not in page.text
+    assert API_KEY not in page.text and "X-API-Key" not in page.text and "/demo/api/documents/cv" in page.text
+
+
+async def test_cv_demo_api_needs_no_key_and_is_absent_in_production(make_client: MakeClient, png: bytes) -> None:
+    files = {"file": ("cv.png", png, "image/png")}
+    async with make_client() as c:
+        unconfigured = await c.post("/demo/api/documents/cv", files=files)  # no extractor in the fake services
+    assert unconfigured.status_code == 503 and unconfigured.json()["error"]["type"] == "NOT_READY"
+    async with make_client(settings=make_settings(environment="production")) as c:
+        assert (await c.get("/demo/cv")).status_code == 404
+        assert (await c.post("/demo/api/documents/cv", files=files)).status_code == 404
+
+
 async def test_face_demo_enroll_list_verify_identify_delete_without_an_api_key(
     make_client: MakeClient, png: bytes
 ) -> None:

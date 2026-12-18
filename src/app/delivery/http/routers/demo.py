@@ -50,6 +50,12 @@ async def ocr_demo_page() -> HTMLResponse:
     return _page("ocr.html")
 
 
+@demo_router.get("/demo/cv", response_class=HTMLResponse)
+async def cv_demo_page() -> HTMLResponse:
+    """CV extraction test page. It needs no key: it posts to `/demo/api/documents/cv`."""
+    return _page("cv.html")
+
+
 # The same routers as `/v1`, minus the API-key dependency, so the pages need no secret in the browser.
 # Only exists outside production (`create_app` mounts `demo_router` there only).
 demo_router.include_router(identities.router, prefix="/demo/api")

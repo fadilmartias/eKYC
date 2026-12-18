@@ -58,6 +58,13 @@ class UnrecognizedDocument(DomainError):
     code = 422006
 
 
+class ExtractionFailed(DomainError):
+    """The language model service failed or answered with something that is not the expected JSON."""
+
+    type = "EXTRACTION_FAILED"
+    code = 502001
+
+
 class PayloadTooLarge(DomainError):
     type = "PAYLOAD_TOO_LARGE"
     code = 413001

@@ -7,6 +7,7 @@ from typing import Protocol
 import numpy as np
 from numpy.typing import NDArray
 
+from app.domain.cv import Cv
 from app.domain.id_card import TextLine
 from app.domain.models import DetectedFace, Identity, LivenessResult, Vector
 
@@ -34,6 +35,12 @@ class LivenessChecker(Protocol):
 class TextReader(Protocol):
     def read(self, image: Image) -> list[TextLine]:
         """Every text line found in the image, with its box."""
+        ...
+
+
+class CvExtractor(Protocol):
+    async def extract(self, text: str) -> Cv:
+        """Structured fields from the plain text of a CV. Raises `ExtractionFailed`."""
         ...
 
 

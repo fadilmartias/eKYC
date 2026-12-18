@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Ekstrak CV</title>
+<style nonce="__NONCE__">
+/* Gaya sama dengan /demo/ocr: tema terang tunggal, satu aksen hijau untuk tombol utama, status selalu disertai teks. */
+:root {
+  --paper: #f6f5f1; --card: #ffffff; --ink: #1d2420; --muted: #55605a; --line: #c9cec6;
+  --accent: #0f5c4d; --accent-hover: #0a4337;
+  --ok-bg: #e3f1e6; --ok-ink: #17492a;
+  --bad-bg: #f9e3e1; --bad-ink: #7a1f17;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, main { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 24px; padding-bottom: 8px; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 8px; }
+h3 { font-size: 1rem; margin: 16px 0 4px; }
+p { margin: 0 0 8px; text-wrap: pretty; }
+a { color: var(--accent); font-weight: 600; }
+.muted { color: var(--muted); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; padding-bottom: 48px; align-items: start; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.result-col { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600;
+  color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 4px; cursor: pointer; text-decoration: none; margin: 0;
+}
+button:hover, .btn:hover { background: #ecebe4; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.file-wrap:focus-within label.btn { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.frame { border: 1px solid var(--line); border-radius: 4px; background: #f0efe9; margin-top: 12px; padding: 12px; overflow-wrap: anywhere; }
+.frame img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
+.verdict { border-radius: 6px; padding: 12px 16px; margin: 0 0 16px; border: 1px solid transparent; }
+.verdict h3 { font-size: 1.25rem; margin: 0 0 4px; }
+.verdict p:last-child { margin-bottom: 0; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-ink); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-ink); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.item { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.tags li { background: #ecebe4; border-radius: 4px; padding: 2px 8px; }
+pre { background: #f0efe9; padding: 12px; border-radius: 4px; overflow: auto; font-size: .85rem; max-height: 320px; }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .result-col { position: static; max-height: none; overflow: visible; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Uji Ekstrak CV</h1>
+  <p class="muted">CV berupa PDF atau foto dibaca lalu diubah menjadi data terstruktur oleh LLM. Tidak perlu API key. Teks CV dikirim ke layanan LLM yang diatur di server, jadi jangan pakai CV asli orang lain tanpa izin. <a href="/demo/ocr">Uji KTP, SIM, kartu nama</a></p>
+</header>
+<main class="grid">
+  <section class="panel" aria-labelledby="h-file">
+    <h2 id="h-file">1. Berkas CV</h2>
+    <p class="muted">PDF harus punya lapisan teks (bukan hasil scan). CV hasil scan atau foto: kirim sebagai gambar JPEG, PNG, atau WebP. Hasil muncul setelah berkas dipilih, bisa makan waktu beberapa detik.</p>
+    <div class="row file-wrap">
+      <label class="btn primary" for="file">Pilih berkas CV</label>
+      <input id="file" class="sr" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+    </div>
+    <div id="preview" class="frame" hidden></div>
+  </section>
+
+  <section class="panel result-col" aria-labelledby="h-result">
+    <h2 id="h-result">2. Hasil</h2>
+    <p id="status" class="muted" role="status"></p>
+    <div id="result" aria-live="polite" aria-busy="false">
+      <p><strong>Belum ada hasil.</strong></p>
+      <p>Pilih berkas CV di sebelah kiri.</p>
+    </div>
+  </section>
+</main>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const MAX_SIDE = 2000; // foto besar diperkecil di browser; PDF dikirim apa adanya
+const state = { seq: 0, previewUrl: null };
+
+const ERRORS = {
+  INVALID_REQUEST: "Tidak ada teks yang terbaca di berkas ini. PDF hasil scan harus dikirim sebagai foto.",
+  INVALID_IMAGE: "Berkas harus PDF, JPEG, PNG, atau WebP.",
+  PAYLOAD_TOO_LARGE: "Berkas atau teksnya terlalu besar.",
+  EXTRACTION_FAILED: "Layanan LLM gagal atau menjawab dengan format yang salah. Coba lagi.",
+  NOT_READY: "Ekstraksi CV belum diaktifkan di server (FACE_LLM_API_KEY kosong) atau server belum siap.",
+};
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) el.setAttribute(k, v === true ? "" : v);
+  el.append(...kids);
+  return el;
+}
+const none = () => h("span", { class: "muted" }, "tidak ada");
+
+function setBusy(on) {
+  $("result").setAttribute("aria-busy", String(on));
+  $("status").textContent = on ? "Membaca CV..." : "";
+}
+
+function showPreview(file) {
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl = null;
+  if (file.type.startsWith("image/")) {
+    state.previewUrl = URL.createObjectURL(file);
+    $("preview").replaceChildren(h("img", { src: state.previewUrl, alt: "Foto CV yang dikirim" }));
+  } else {
+    $("preview").replaceChildren(h("p", {}, file.name + " (" + Math.round(file.size / 1024) + " KB)"));
+  }
+  $("preview").hidden = false;
+}
+
+function showMessage(title, text) {
+  $("result").replaceChildren(h("div", { class: "verdict bad", role: "alert" }, h("h3", {}, title), h("p", {}, text)));
+}
+
+function fields(pairs) {
+  const dl = h("dl");
+  for (const [label, value] of pairs) if (value !== null && value !== undefined && value !== "") dl.append(h("dt", {}, label), h("dd", {}, String(value)));
+  return dl;
+}
+const tags = (list) => (list.length ? h("ul", { class: "tags" }, ...list.map((t) => h("li", {}, t))) : none());
+const period = (it) => [it.startDate || "?", it.currentlyWorking ? "sekarang" : it.endDate || "?"].join(" - ");
+
+function renderCv(d) {
+  const out = [h("div", { class: "verdict ok" }, h("h3", {}, d.fullName ?? "Nama tidak ditemukan"),
+    h("p", {}, "CV terbaca. Hasil dibuat oleh LLM, jadi tetap periksa terhadap berkas asli."))];
+
+  const social = Object.entries(d.socialMedia).map(([k, v]) => k + ": " + v).join("\n");
+  out.push(fields([
+    ["Jabatan", d.title], ["Email", d.email], ["Telepon", d.phone], ["Lokasi", d.location],
+    ["Media sosial", social], ["Situs", d.websites.join("\n")], ["Ringkasan", d.summary],
+  ]));
+
+  out.push(h("h3", {}, "Hard skills"), tags(d.skills.hardSkills), h("h3", {}, "Soft skills"), tags(d.skills.softSkills));
+
+  out.push(h("h3", {}, "Pengalaman (" + d.experience.length + ")"));
+  if (!d.experience.length) out.push(none());
+  for (const e of d.experience) {
+    out.push(h("div", { class: "item" }, h("strong", {}, [e.title, e.company].filter(Boolean).join(" di ") || "(tanpa judul)"),
+      fields([["Periode", period(e)], ["Uraian", e.description]])));
+  }
+
+  out.push(h("h3", {}, "Pendidikan (" + d.education.length + ")"));
+  if (!d.education.length) out.push(none());
+  for (const e of d.education) {
+    const gpa = e.gpa == null ? null : e.gpa + (e.gpaScale ? " / " + e.gpaScale : "");
+    out.push(h("div", { class: "item" }, h("strong", {}, e.institution ?? "(tanpa nama)"),
+      fields([["Jenjang", e.degree], ["Jurusan", e.major], ["IPK", gpa], ["Predikat", e.honor], ["Periode", e.startDate || e.endDate ? period({ ...e, currentlyWorking: false }) : null]])));
+  }
+
+  out.push(h("h3", {}, "Bahasa"), tags(d.languages), h("h3", {}, "Sertifikasi"), tags(d.certifications));
+  out.push(h("details", {}, h("summary", {}, "Data mentah (JSON)"), h("pre", {}, JSON.stringify(d, null, 2))));
+  $("result").replaceChildren(...out);
+}
+
+// Mengecilkan foto: mengikuti orientasi EXIF, sisi terpanjang maksimal MAX_SIDE, JPEG.
+async function shrink(blob) {
+  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("canvas"))), "image/jpeg", 0.9));
+}
+
+async function readCv(file) {
+  const seq = ++state.seq; // hasil dari berkas yang sudah digantikan dibuang
+  setBusy(true);
+  showPreview(file);
+  try {
+    let upload = file;
+    if (file.type.startsWith("image/")) {
+      try { upload = await shrink(file); } catch { if (seq === state.seq) showMessage("Gambar tidak bisa dibuka", ERRORS.INVALID_IMAGE); return; }
+    }
+    const body = new FormData();
+    body.append("file", upload, file.type === "application/pdf" ? "cv.pdf" : "cv.jpg");
+    const res = await fetch("/demo/api/documents/cv", { method: "POST", body, headers: { "Accept-Language": "id" } });
+    const json = await res.json().catch(() => null);
+    if (seq !== state.seq) return;
+    if (res.ok && json) renderCv(json.data);
+    else showMessage("CV tidak terbaca", ERRORS[json?.error?.type] ?? "Terjadi kesalahan di server (" + res.status + ").");
+  } catch {
+    if (seq === state.seq) showMessage("Server tidak terjangkau", "Pastikan server masih berjalan, lalu coba lagi.");
+  } finally {
+    if (seq === state.seq) setBusy(false);
+  }
+}
+
+$("file").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = ""; // memilih berkas yang sama dua kali tetap memicu change
+  if (file) readCv(file);
+});
+</script>
+</body>
+</html>

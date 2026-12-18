@@ -7,6 +7,7 @@ from collections.abc import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
+from app.domain.cv import Cv
 from app.domain.embedding import l2_normalize
 from app.domain.errors import IdentityAlreadyExists
 from app.domain.id_card import TextLine
@@ -27,6 +28,18 @@ class FakeTextReader:
 
     def read(self, image: NDArray[np.uint8]) -> list[TextLine]:
         return self._lines
+
+
+class FakeCvExtractor:
+    """Returns a fixed `Cv` and remembers the text it was given."""
+
+    def __init__(self, cv: Cv) -> None:
+        self.cv = cv
+        self.seen: list[str] = []
+
+    async def extract(self, text: str) -> Cv:
+        self.seen.append(text)
+        return self.cv
 
 
 FRONTAL = Pose(0, 0, 0)
