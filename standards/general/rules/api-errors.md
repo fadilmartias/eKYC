@@ -67,6 +67,7 @@ Error:
 - Every response, success or error, MUST carry `meta.requestId` (`req_` + UUIDv7) and `meta.timestamp` (ISO 8601 UTC). The same request ID appears in the logs.
 - Pagination info lives in `meta`, never beside `data`. Use cursor pagination for growing lists, offset only when the client needs page numbers or totals.
 - `message` is optional on success. `error.message` is REQUIRED (localized, safe to show).
+- `error.message` and every `error.details` message are written for a layperson (MUST rule 14): say what happened and what the user can do. Name a field by its label (`Nomor telepon peserta ke-2`), never by its path (`items.0.attendees.1.phone`). No codes, jargon, or exception text. A frontend that finds an unfriendly message maps it by `error.type` and asks the backend to fix it.
 - `error.type` is the stable `UPPER_SNAKE_CASE` identifier (`ORDER_NOT_FOUND`). `error.code` is the stable numeric code: the HTTP status followed by a 3-digit sequence (`422001`).
 - `error.details` is optional: field name -> list of messages for validation errors, or extra structured context for other errors.
 - `error.docUrl` only when documentation for that error exists. Omit the field otherwise, never send an empty or placeholder URL.

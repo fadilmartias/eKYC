@@ -76,6 +76,7 @@ The layout is the expected shape. In an existing project, follow what it already
 - Long-lived processes (rule 9): no request state at module level. A mutable default or cache shared across requests is a bug. `@lru_cache` only for immutable, tenant-independent values (the `Settings` object).
 - Config (general SHOULD): `pydantic-settings` `BaseSettings` in `infrastructure/config.py`, validated at startup. Nothing else reads `os.environ`. Secrets are `SecretStr`.
 - Translatable text (rule 10): validation errors are re-rendered by our `RequestValidationError` handler from error `type` + `loc` into localized messages, never FastAPI's default English text.
+- User-facing errors (rule 14): those re-rendered messages are plain language and name a field by its label, never its `loc` path. Never return `str(exc)` to a client.
 - Database: PostgreSQL for new projects (existing projects keep theirs). SQLAlchemy 2.0 async + Alembic. See `rules/database.md`.
 - Docker (rule 11): see `rules/docker.md`.
 - Queries (rule 13): `lazy="raise"` on every relationship, explicit `selectinload`/`joinedload`, set methods on repositories, bulk writes, an index per FK and per query, proved with a query-count test and `EXPLAIN`. See `rules/database.md`.
@@ -83,6 +84,7 @@ The layout is the expected shape. In an existing project, follow what it already
 
 ## Conventions (SHOULD)
 
+- What's New (`general/rules/changelog.md`): entries in `changelog.json`, validated at startup by a Pydantic model with `extra="forbid"` (newest first, keys only). Texts come from the same localization as validation errors. The OpenAPI `info.version` is the first entry's `version`. A pytest check covers every locale.
 - Full type hints (rule 12 above; existing projects ratchet the strictness up). `X | None`, not `Optional[X]`. `StrEnum` for finite states.
 - Ruff handles formatting and linting (include `E,F,I,B,UP,S,ASYNC,RUF`). No `# noqa` or `# type: ignore` without a reason and a code.
 - Errors: domain errors subclass one `DomainError` base carrying a stable `UPPER_SNAKE_CASE` `type` and the numeric `code` (HTTP status + 3-digit sequence, `404001`). One `add_exception_handler(DomainError, ...)` maps them to status, `error.type`, `error.code`, localized message, and log level. `RequestValidationError` (422) is rebuilt into `error.details` (camelCase field name -> list of localized messages, from the error `loc` and `type`), and an unexpected `Exception` becomes a 500 with a safe message. `HTTPException` is only for the delivery layer. Raise with `raise X from err` to keep the cause. No bare `except:`, no `except Exception: pass`.

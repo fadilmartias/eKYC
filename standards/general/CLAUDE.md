@@ -18,13 +18,14 @@ Framework-agnostic. A stack file (`standards/<stack>/CLAUDE.md`) adds the idioma
    - Adding a dependency
    - Committing or pushing, unless the task asked for it. Never bypass hooks.
 9. If the same fix fails twice, stop and report what you tried and what you observed. Don't loop.
-10. Done = new tests pass, the full suite, formatter, linter, and type check are green, AND `progress-tracker.md` is updated. Report the commands you ran and their result; say plainly what you did not run or verify.
+10. Done = new tests pass, the full suite, formatter, linter, and type check are green, `progress-tracker.md` is updated, AND (when the project has a What's New page, item 12) every user-visible change has its entry. Report the commands you ran and their result; say plainly what you did not run or verify.
 11. **At the start of every session, load the `antislop` skill** (core filter), before any other work. Then load the derived skill that matches the task, only when the task touches it:
     - `antislop-code`: writing, editing, or reviewing code comments
     - `antislop-ui`: building or editing any interface (color, layout, components, motion, page performance)
     - `antislop-layoutmobile`: layouts that reflow from phone to desktop (grids, overflow, tap targets)
     - `antislop-human`: accessibility (contrast, keyboard, focus, states, affordances)
     - `antislop-copywriting`: prose, headlines, CTAs, UI text, docs
+12. **What's New page (end-user products).** At project start, or when adopting these standards in a project without one, ASK once whether to build it. Recommend yes when the target users are end users; recommend no for API-only services, libraries, and internal tools. Record the answer in `progress-tracker.md` "Current Plan" and do not ask again. If yes, follow `rules/changelog.md`: each user-visible change adds its translated entry in the same change.
 
 ## Development workflow (TDD, mandatory)
 
@@ -69,6 +70,7 @@ Hard rules:
 11. **Docker-ready.** Every project builds and runs from a Dockerfile plus a compose file for local dev. See `rules/docker.md`.
 12. **Strict types, no silent coercion.** Use the strictest type-checking mode the language offers, enabled in every file or in the compiler/linter config. At the boundary, validate the type of each field (a numeric string is not a number), reject fields the schema does not list, and never coerce implicitly. Compare with strict equality only. No `any`/untyped escape hatches. Coerce only on purpose, at one named boundary (form-encoded and query-string input is always text).
 13. **Constant query count, index-backed queries.** The number of queries an endpoint or use case runs never depends on how many rows it returns: no query in a loop (lazy relation access, per-item repository call, per-item API call). Every filter, join, and sort on a growing table has a matching index, proved with `EXPLAIN` at realistic data volume. A test fails when the query count grows with the data. Details: `rules/database.md`, "Query performance".
+14. **Never show a technical error to the end user.** Every error message the user sees is plain, human-friendly language: it says what happened and what the user can do next. Never show a field name or path (`items.0.attendees.1.phone`), an error code (`VALIDATION_ERROR`), jargon ("duplicate value", "payload"), an exception message, or raw text from an API/backend. A backend message that is not yet friendly is translated on the client before display (by `error.type`, with a generic friendly fallback), and the backend owner is asked to fix it at the source. Details: `rules/api-errors.md`.
 
 ## Conventions (SHOULD)
 
@@ -88,4 +90,4 @@ Hard rules:
 
 ## Domain rules
 
-`rules/`: `database.md`, `api-errors.md`, `security.md`, `rich-text.md`, `testing.md`, `frontend.md`, `realtime.md`, `docker.md`. Stack folders hold the idiomatic implementation of each.
+`rules/`: `database.md`, `api-errors.md`, `security.md`, `rich-text.md`, `testing.md`, `frontend.md`, `realtime.md`, `docker.md`, `changelog.md`. Stack folders hold the idiomatic implementation of each.

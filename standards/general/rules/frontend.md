@@ -11,6 +11,8 @@ paths:
 
 - Accessibility applies to every screen, including admin: labelled inputs, full keyboard operation, visible focus, focus trapped in and restored after modals, AA contrast, never color alone to convey state.
 - Forms keep the user's input on error and use the right `type`, `inputmode`, and `autocomplete`.
+- Every required input shows a red asterisk (`*`) after its label. The asterisk is `aria-hidden`; the input itself carries `required` (or `aria-required="true"`). Show a short "* wajib diisi" note once per form. Optional inputs get no marker.
+- Every link has a `title` (a short, meaningful description of the destination, localized). `title` is extra: an icon-only link still needs an accessible name (`aria-label` or visible text). Images need `alt`, not `title`.
 - Every list has an empty state. Filter, sort, and page live in the URL so the view survives reload and sharing.
 - Debounce search-as-you-type and cancel or ignore stale responses, so an old request never overwrites a newer one.
 - Format dates, numbers, and currency with the locale API, never by hand.
@@ -20,6 +22,7 @@ paths:
 - Every async action shows loading, success, and failure. Block duplicate submission while pending.
 - Destructive actions require confirmation and, where possible, offer Undo.
 - Map backend validation errors to the correct form fields. Use `error.details` (field -> messages). Branch on `error.type`, not message text.
+- Every error the user sees follows MUST rule 14: plain language, what happened and what to do. Render a translated text chosen by `error.type`; render backend `message` only when it is already friendly. Never render a field path, code, exception text, or raw API string. Unknown error: generic friendly text with a retry action. Network error and timeout get their own friendly texts.
 - Use existing design tokens/theme utilities instead of arbitrary values.
 - Optimistic UI only for fast, reversible, low-risk actions (likes, toggles, follows), always with rollback. Never use it to bypass backend validation/authorization.
 
